@@ -46,6 +46,11 @@ gates:
                 by: agent:first-officer
                 at: "2026-12-04T22:19:09.65453484Z"
                 reason: review feedback from the Studfleet manager (e5b9b2da) requires design changes before approval; revision dispatched
+            - id: gate-attempt:k6c93h8a4wy6zm6q93sc2gz7-ideation-3
+              briefing:
+                id: briefing:k6c93h8a4wy6zm6q93sc2gz7:ideation:attempt-3:revision-1
+                digest: sha256:5debdc6e93e5351ff315d1fcf5736dbabf036eedb21f3bcf8e5cde2e7d2bf2f4
+                room-ref: '@review/ideation/briefing-3'
 started: 2026-12-04T21:33:44Z
 ---
 # Arms: rk freeze expands arms into one Harbor job per arm (matrix and named subsets)

@@ -1,0 +1,15 @@
+{
+  "type": "Briefing",
+  "version": "1",
+  "id": "briefing:k6c93h8a4wy6zm6q93sc2gz7:ideation:attempt-3:revision-1",
+  "question": "Approve the revised ideation design for arms-matrix-freeze-one-job-per-arm (manager review incorporated) and dispatch implementation?",
+  "artifacts": [
+    {
+      "id": "artifact:k6c93h8a4wy6zm6q93sc2gz7:ideation:attempt-3:revision-1:item-1",
+      "uri": "git-root://state/2a732e83b0ff5b8f42ceefc2fb80afec0a9745eb/arms-matrix-freeze-one-job-per-arm.md",
+      "rev": "sha256:65435667ef1ccfdbf0eeb3be8b01040484e6c95ba23b74572ff0d4a960ce5cf8",
+      "mediaType": "text/markdown",
+      "summary": "Freeze owns selection; run consumes only verified children named by the index. The probes support this division without claiming compatibility between the two Harbor versions or a successful live benchmark. ### Feedback Cycles "
+    }
+  ]
+}
