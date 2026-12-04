@@ -42,6 +42,10 @@ gates:
                 id: briefing:ydjrh5t8af8vw7eqd4ttq183:ideation:attempt-2:revision-1
                 digest: sha256:1007d06cb20b8622f84062137c40f3ccca157f7df785a934c40b37b109273e3e
                 room-ref: '@review/ideation/briefing-2'
+              withdrawal:
+                by: agent:first-officer
+                at: "2026-12-04T22:19:08.865207842Z"
+                reason: review feedback from the Studfleet manager (e5b9b2da) requires design changes before approval; revision dispatched
 started: 2026-12-04T21:33:44Z
 ---
 
@@ -113,3 +117,6 @@ Use a checked-in, synthetic two-arm fixture with independently pinned canonical/
 ### Summary
 
 RK validates generated views and their trusted inputs; Studfleet remains the only prompt generator. The pilot demonstrates why checking a tag, a reported brief hash or just the verifier entry point is insufficient.
+
+### Feedback Cycles
+- Cycle 1: manager review 2026-12-04 (agent-message e5b9b2da): no architectural objection; incorporate the listed clarifications (see the revision assignment) before the captain's approval. Stage: ideation.
