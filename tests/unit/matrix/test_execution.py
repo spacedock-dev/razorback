@@ -1,4 +1,7 @@
+import json
 from copy import deepcopy
+
+import pytest
 
 from razorback.spec.matrix_admission import Host, Ledger, Policy
 from razorback.spec.matrix_receipts import reconcile
@@ -107,22 +110,16 @@ def test_receipt_index_membership_not_execution():
     assert not reconcile(changed, [changed], [])[1]
 
 
-def test_run_creates_one_job_per_arm_and_reserves_before_submit(
-    declaration, monkeypatch, tmp_path
-):
+@pytest.fixture
+def run_pilot(declaration, monkeypatch, tmp_path):
     import asyncio
-    import json
     import time
     from harbor.models.trial.result import TrialResult
     from harbor.trial.queue import TrialQueue
     from razorback.spec import matrix
     from razorback.spec.matrix_run import run_matrix
-    import pytest
 
     path, data = declaration
-    data["policy"]["max_trials"] = 1
-    index = matrix.freeze(data, path.parent, "pilot", tmp_path / "bundle")
-    doc, children = matrix.verified_children(index)
     host = tmp_path / "host.json"
     host.write_text(
         json.dumps(
@@ -135,26 +132,47 @@ def test_run_creates_one_job_per_arm_and_reserves_before_submit(
             )
         )
     )
+
+    def run(result_fields, *, held=False):
+        index = matrix.freeze(data, path.parent, "pilot", tmp_path / "bundle")
+        doc, children = matrix.verified_children(index)
+
+        async def submit(_, config):
+            trial = config.trials_dir / config.trial_name
+            return TrialResult(
+                task_name=config.task.path.name,
+                trial_name=config.trial_name,
+                trial_uri=trial.as_uri(),
+                task_id=config.task.get_task_id(),
+                task_checksum="test",
+                config=config,
+                agent_info={"name": "fixture", "version": "test"},
+                agent_result={"cost_usd": 1},
+                **result_fields(config, trial),
+            )
+
+        monkeypatch.setattr(TrialQueue, "submit", submit)
+        job = run_matrix(doc, children, tmp_path / "runs", host)
+        if held:
+            with pytest.raises(ValueError, match="admissions held"):
+                asyncio.run(job)
+        else:
+            asyncio.run(job)
+        return index, tmp_path / "runs" / data["study"] / doc["digest"]
+
+    return run
+
+
+def test_run_creates_one_job_per_arm_and_reserves_before_submit(declaration, run_pilot):
+    _, data = declaration
+    data["policy"]["max_trials"] = 1
     submitted = []
 
-    async def fake(self, config):
+    def result(config, trial):
         submitted.append(config.task.path.name)
-        return TrialResult(
-            task_name=config.task.path.name,
-            trial_name=config.trial_name,
-            trial_uri=(config.trials_dir / config.trial_name).as_uri(),
-            task_id=config.task.get_task_id(),
-            task_checksum="test",
-            config=config,
-            agent_info={"name": "nop", "version": "test"},
-            agent_result={"cost_usd": 1},
-            verifier_result={"rewards": {"reward": 0}},
-        )
+        return {"verifier_result": {"rewards": {"reward": 0}}}
 
-    monkeypatch.setattr(TrialQueue, "submit", fake)
-    with pytest.raises(ValueError, match="admissions held"):
-        asyncio.run(run_matrix(doc, children, tmp_path / "runs", host))
-    root = tmp_path / "runs" / doc["parent"]["study"] / doc["digest"]
+    _, root = run_pilot(result, held=True)
     assert all((root / a / "result.json").exists() for a in ("alpha", "v0"))
     assert submitted == ["model-051"]
     receipts = [
@@ -186,7 +204,7 @@ def test_turn_context_and_response_counts_are_observations(tmp_path):
 
     write()
     assert codex_evidence(tmp_path) == dict(
-        effort="low", model="m", route="openai", responses=1
+        effort="low", model="m", provider="openai", responses=1
     )
     events.pop()
     write()
@@ -253,3 +271,70 @@ def test_timeout_with_model_means_saved_build_not_model_tokens(tmp_path):
     model.parent.mkdir(parents=True)
     model.write_text("build")
     assert observation(result, "work/model.mpd")[2] == "timeout-with-model"
+
+
+@pytest.mark.parametrize("required", [True, False])
+def test_override_endpoint_requires_comparable_evidence(
+    declaration, run_pilot, tmp_path, monkeypatch, required
+):
+    _, data = declaration
+    route = "https://proxy.example.invalid/v1"
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / ".env").write_text(f"OPENAI_API_KEY=dummy\nOPENAI_BASE_URL={route}\n")
+    data["arms"]["alpha"].update(
+        agent=dict(kind="codex", model="m", reasoning_effort="low"),
+        author_model="m",
+        route=route,
+        effort="low",
+    )
+    data["attempts"] = 2
+    data["policy"]["require_telemetry"] = required
+
+    def result(cfg, trial):
+        if cfg.agent.name != "nop":
+            assert cfg.agent.env["OPENAI_BASE_URL"] == route
+            sessions = trial / "agent/sessions"
+            sessions.mkdir(parents=True)
+            events = [
+                ("session_meta", dict(model_provider="openai")),
+                ("turn_context", dict(model="m", effort="low")),
+                ("response_item", dict(type="function_call")),
+            ]
+            (sessions / "rollout-1.jsonl").write_text(
+                "\n".join(json.dumps(dict(type=k, payload=v)) for k, v in events)
+            )
+        return {}
+
+    _, run = run_pilot(result, held=required)
+    decisions = [
+        json.loads(s) for s in (run / "admissions.jsonl").read_text().splitlines()
+    ]
+    second = next(d for d in decisions if d["arm"] == "alpha" and d["attempt"] == 2)
+    assert (second["decision"], second["reason"]) == (
+        ("hold", f"route alpha/{route}: unknown route") if required else ("admit", None)
+    )
+
+
+def test_reward_parse_error_survives_receipt_aggregation(run_pilot):
+    from types import SimpleNamespace as NS
+    from harbor.models.trial.result import ExceptionInfo
+    from harbor.verifier.verifier import Verifier, VerifierOutputParseError
+    from razorback.spec.matrix_receipts import from_artifacts
+
+    def result(cfg, trial):
+        if cfg.task.path.parent.name == "alpha":
+            reward = trial / "verifier/reward.txt"
+            reward.parent.mkdir(parents=True)
+            reward.write_text("not-a-number")
+            with pytest.raises(VerifierOutputParseError) as exc:
+                Verifier._parse_reward_text(
+                    NS(_trial_paths=NS(reward_text_path=reward))
+                )
+            info = ExceptionInfo.from_exception(exc.value)
+        else:
+            info = ExceptionInfo.from_exception(OSError("disk unavailable"))
+        return dict(exception_info=info)
+
+    index, run = run_pilot(result)
+    rows, _ = from_artifacts(index, [], [run / "receipts.jsonl"])
+    assert [r["outcome"] for r in rows] == ["unparsed", "infrastructure"]

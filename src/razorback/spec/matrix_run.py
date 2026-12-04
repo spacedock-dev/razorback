@@ -96,7 +96,7 @@ def codex_evidence(sessions):
                 p = event["payload"]
                 kind = event["type"]
                 if kind == "session_meta":
-                    capture("route", p.get("model_provider"))
+                    capture("provider", p.get("model_provider"))
                 elif kind == "turn_context":
                     capture("model", p.get("model"))
                     capture("effort", p.get("effort"))
@@ -122,6 +122,13 @@ def observation(result, model_artifact=None):
     obs = {k: evidence.get(k) for k in ("model", "route", "effort", "responses")}
     sessions = result.config.trials_dir / result.trial_name / "agent" / "sessions"
     obs.update(codex_evidence(sessions))
+    # A rollout names the provider, not the endpoint behind OPENAI_BASE_URL.
+    if (
+        obs.get("provider")
+        and obs["route"] is None
+        and "OPENAI_BASE_URL" not in result.config.agent.env
+    ):
+        obs["route"] = obs["provider"]
     if obs["responses"] is None and ctx and (ctx.n_output_tokens or 0) > 0:
         obs["responses"] = 1  # lower bound; sufficient to break a zero streak
     if model_artifact:
@@ -131,7 +138,12 @@ def observation(result, model_artifact=None):
             candidate.resolve().is_relative_to(artifacts.resolve())
             and candidate.is_file()
         )
-    if result.exception_info:
+    if (
+        result.exception_info
+        and result.exception_info.exception_type == "VerifierOutputParseError"
+    ):
+        outcome = "unparsed"
+    elif result.exception_info:
         timed_out = "timeout" in result.exception_info.exception_type.lower()
         outcome = (
             "timeout-with-model"
