@@ -59,13 +59,19 @@ A kit change legitimately changes `instruction.md`; a different task brief or ve
 
 ## Proposed approach
 
-- Provide one offline `validate(variant_dirs, trusted_inputs)` entry point and a thin `rk variant validate` CLI. Return validated identities or per-arm/task/field refusals; no Docker, Harbor submission, registry lookup or generator execution. Matrix freeze calls the same entry point on the selected group before writing runnable jobs. Existing ordinary Harbor tasks are not implicitly enrolled.
-- Pin a versioned `manifest.json` format with canonical task ID, split, arm, brief and final instruction SHA-256, template commit, guide and kit archive SHA-256, release version + manifest SHA, image reference + platform digest, verifier relative-path → SHA-256 map, run command, and named substitution counts. Require typed non-empty fields, valid digests and expected counts (including the deliverable); reject unknown schema versions, ambiguous paths, symlinks escaping the root and missing or extra verifier files. Match directory basename and final component of Harbor task name to canonical ID. Commands are data, never executed.
-- Compare to independent inputs: a pinned canonical record supplies exact brief bytes, template identity and expected verifier inventory; a verified release supplies guide/archive, command and prebuilt platform-image identity. For v1 request byte ranges from the generator for the brief and named replacement regions. Verify the brief slice against the canonical bytes; check ordered non-overlapping replacements against approved release values and compare untouched literal spans to the pinned template projection. Require the count per slot to match that projection. This checks actual differences without teaching RK how to generate a BrickBench prompt. The producer and consumer must agree on byte ranges and trusted projection at the gate; hashes or counts asserted by the same manifest alone are not evidence. No implicit line-ending conversion.
-- Parse raw TOML for key placement and load the pinned Harbor task schema for effective settings. Require root `artifacts = ["/work"]`, no `[task].artifacts`, separate verifier, and exact digest-qualified author image. Match the entire `tests/` inventory including the verifier Dockerfile to the approved bundled verifier (known COPY rules and dependency pins); don't try to interpret arbitrary Dockerfiles. Author inputs are limited to approved instruction spans and release author context; keep verifier files and questions out of those inputs. Private host image/layer attestation and proof an ended trial actually yielded `/work` belong to release qualification/admission, not this offline check.
-- Group by canonical ID across selected arms: split, brief, template, questions identity and verifier inventory are invariant. Only declared release kit/guide, digest-bound image, run command, and their verified instruction substitutions may differ (workflow seal is arm metadata where assigned). Same release/platform must resolve to the same author image across tasks. Refuse the group on any mismatch. Do not copy Studfleet scripts, questions, private assets or kit archives into RK.
+Studfleet extends its private task generator to write one `manifest.json` per variant; only its generator changes the prompt. RK reads manifests. One offline API, `validate(variant_dirs, trusted_inputs)`, backs `rk variant validate --trusted-inputs BUNDLE DIR...`. The caller supplies the independent bundle from a trusted source. Resolve its pinned records locally and hash their actual bytes; missing, unresolved or mismatched pins are errors. Never use an adjacent variant to establish an expected value. No Docker, registry, generator, Harbor submission or network lookup.
 
-**Simplest alternative rejected:** accept producer-declared hashes and compare just the two `brief_sha256` strings. Two arms can agree on the same false digest, omit the same verifier helper or keep a mutable image tag. Conversely, requiring identical full instructions would reject honest kit changes.
+**Small v1 contract.** Require a schema version and the following identities/evidence:
+
+- `arm_id` is the immutable ENTRY ID resolved in the bundle, not a display name. Key a task by `(split, canonical_task_id)`; match its basename and Harbor task-name suffix to the ID. Reject duplicate arm/task keys. Pin a resolvable task-catalog revision **and** digest. Its canonical BrickAgent task sheet/template supplies the brief, named slots, template revision, verifier questions and effective stock selection. Record the question-graph digest on the verifier side only; record effective `set_id` and `inventory_sha256` together (both explicitly null for no set). Never fetch or depend on BrickBench-Runs here. `BrickBench-Runs@feecb33` belongs to the study/analysis adapter for the Published player only. Report source disagreement as drift; do not substitute one source for another.
+- Record `release_version`, `release_manifest_sha256`, `author_platform` (e.g. `linux/amd64`) and immutable `final_image_digest` separately. Bind the ENTRY to that release and the selected platform's final image, not an index, base or tag. Resolve kit, guide, checker, hull, renderer and base pins from the release manifest; do not duplicate its bill of materials. The run command is an argv array of strings: compare argument boundaries and bytes to the approved command, never execute or shell-split it.
+- Record raw-byte SHA-256 for the brief and whole final instruction, the brief range, named substitution ranges/counts and the full verifier path → SHA-256 map. Check exact instruction bytes: the brief slice must equal the pinned brief; ordered, in-bounds, non-overlapping replacement spans must match approved values and slot counts (including the deliverable); all intervening, leading and trailing bytes must equal the pinned template literals. No newline normalization. Check types, digest syntax, confined unambiguous paths and expected files, including additions and omissions.
+- Parse raw TOML and the pinned Harbor schema: root `artifacts = ["/work"]`, no `[task].artifacts`, separate verifier, digest-qualified author image for the selected platform. Compare the actual recursive `tests/` file map to both the manifest and the independent expected map, including `tests/Dockerfile`, its approved COPY rules and pinned helpers. Compare the verifier question graph to the canonical pin; exclude questions and verifier files from declared author inputs/context. This checks the generated task layout, not private image layers.
+- Compare arms for the **same task key** against the independent catalog: brief, template, questions, effective inventory and verifier must agree. Only approved arm/release substitutions may differ. A release/platform must resolve to the same final image across tasks; changing stock does not change that image. Return keyed identities and field-level discrepancies; reject the group on structural error. Ordinary Harbor tasks are unaffected.
+
+**Result and handoff.** `manifest_matches_pins` is decidable offline. `image_contents_attested` is unknown without a trusted build/inspection receipt binding the exact final platform image digest; a receipt for another digest supplies no evidence. Structural success is a valid offline result (CLI zero), not dispatch authorization. Report release qualification separately. Missing/null final digest, failed qualification or unknown attestation never yields a runnable handoff; qualification failure is not erased by matching bytes. Freeze/admission consumers must fail closed and apply their other gates; this validator never submits a job.
+
+**Simplest alternative rejected:** matching neighboring manifests lets both arms share a false brief or omit the same helper; comparing entire instructions instead forbids legitimate kit substitutions.
 
 ## Risk evidence: historical pilot is a negative replay
 
@@ -77,33 +83,35 @@ Read-only Python probe on Studfleet `5ce83a49` paths `experiments/brickbench-har
 
 Compared each field above to the directory basename, parsed metadata and SHA-256 of the raw named files. Alpha matched both file hashes; v0 matched `tests/test.sh` but not the instruction. Replacing the instruction digest with 64 zeros in memory failed the comparison. The second line of each instruction (without terminator) was the same 244 bytes, SHA-256 `1b5e7f63f995ff089c2b8cc486b18148eae8749f5919aef98c87ce318f29b69a`; this locates the candidate brief for this example only, not a general parsing rule. Both had the correct root artifacts but no verifier environment mode and only a tag for the author image. Enumerating regular files recursively under `tests/` found 29 in alpha vs 4 in v0. Checking `test.sh` alone would miss that difference. Neither historical directory qualifies for admission; never invent missing digests or patch the pilot. No container started.
 
+A second negative fixture is the manager-identified alpha.3 **draft**, not a release to admit. Preserve the null final image digest and unsuccessful qualification in its offline replay; do not fill the field with a tag, base digest or a later release. Test each disqualifier independently as well as together.
+
 ## Expected surface and tolerance
 
-Estimated 5–8 implementation paths: `src/razorback/task_variant/` (schema, single/group checks, ~200–320 lines); `src/razorback/cli/{task_variant,__init__}.py` (~25–50); contract documentation (~40–70); focused tests plus tiny synthetic fixture builder (~140–230). Target ~405–670 added/changed lines, ±25%; revisit scope before adding a Dockerfile interpreter, generator or external service. No change to scoring, Harbor, historical records or existing spec semantics. Matrix wiring and live trial collection remain separate deliverables.
+Estimated RK implementation: `src/razorback/task_variant/` (types, bundle resolution, structural/group checks and result, 200–320 lines); `src/razorback/cli/{task_variant,__init__}.py` (25–50); contract docs (40–70); `tests/task_variant/` including synthetic fixtures (140–230). Total 405–670 changed lines, ±25%. The private manifest writer is a Studfleet dependency, not an RK deliverable. No generator, image inspector, Published adapter, scoring, matrix wiring or live trial in this change.
 
 ## Acceptance criteria
 
-All criteria are **offline**. No interactive AC or paid run for this entity.
+All criteria are offline. No interactive AC.
 
-**AC-1 — A valid pair with the same brief/verifier and different approved kit/image/run substitutions validates as one comparable group.**
+**AC-1 — The explicit trust input determines identity and comparability without external services.**
 
-Verified by: CLI exits zero and returns both canonical/arm identities; use a multiline brief so a second-line heuristic cannot pass.
+Verified by: run the CLI network-disabled on two ENTRY IDs with identical display names, a shared task key and approved differences. Check the returned IDs and structural success. Omit the bundle, corrupt the catalog bytes, duplicate an ENTRY/task key, or change the brief in both neighbors and rehash them: each refuses with the offending key/field. Distinct splits must not alias.
 
-**AC-2 — Invalid or incomplete variants cannot produce a validated group.**
+**AC-2 — Only canonical task bytes and authorized substitutions pass.**
 
-Verified by: omit each required field, supply wrong type/version/count, change one instruction byte, change the brief and update *both* declared digests, and replace a literal outside the declared spans. Assert nonzero status and field-specific refusals even when both manifests agree. Exercise path escapes and empty/partial verifier maps.
+Verified by: use a multiline brief, repeated slot and a deliverable slot. Mutate a literal, brief byte, range boundary/order, count, final digest or argv boundary; recompute producer hashes where applicable. Each fails. Change the verifier question graph or effective set/inventory on both arms against the same trusted catalog; expect drift, not fallback. Test both explicit null/null and a bound set; reject half-null or omitted fields.
 
-**AC-3 — No wrong-image, uncollected-artifact or unbundled/shared verifier task passes offline validation.**
+**AC-3 — The Harbor view preserves collection, verifier isolation and release identity.**
 
-Verified by: move artifacts under `[task]`, omit separate mode, substitute a tag or different platform digest, change/remove an approved COPY rule or helper, or move question material into the author context. Each mutation fails the API and representative CLI cases; no Docker or dispatch required.
+Verified by: reject misplaced artifacts, shared verifier, extra/missing/escaping files, changed `tests/Dockerfile` or helper, or question material in author context. Against independently pinned release bytes reject a changed version/manifest SHA, tag-only image, wrong platform or final digest, and inconsistent digest for one release/platform across tasks. Reject missing required fields and unsupported versions.
 
-**AC-4 — Individually well-formed arms cannot silently substitute different common inputs.**
+**AC-4 — Offline validation reports evidence without granting permission to dispatch.**
 
-Verified by: compare a pair with divergent trusted task revisions (split/template/verifier) for the same ID, and a set with inconsistent image identity for one release/platform. Refuse the batch; allow differences only at approved slots. Replay the pilot-shaped negative with its tag/missing mode using synthetic bytes; the pinned historical observation above is the worked external example, not a green fixture.
+Verified by: assert structural success with unknown attestation and a non-runnable handoff when no receipt exists; wrong-digest receipt cannot upgrade it. Only a trusted receipt for the exact digest establishes attestation. Replay the alpha.3 draft and isolate null digest versus failed qualification: neither is runnable, even with otherwise matching inputs. The historical pilot-shaped negative still fails structural checks.
 
 ## Test plan
 
-Use a checked-in, synthetic two-arm fixture with independently pinned canonical/release values and byte-exact expected outputs; do not require the external pilot checkout for CI. Run `uv run pytest tests/task_variant` and invoke the CLI on fixture directories.
+Run `uv run pytest tests/task_variant` using checked-in synthetic catalog, ENTRY records, release bytes, optional receipts and two task views. Pin expected bytes independently of the variant writer. Exercise AC-1 via the real CLI with `--trusted-inputs`; mutate one input per case for AC-2/3, checking refusal reason through the API and representative CLI exits. For AC-4 assert the individual report fields and eligibility, not just process status. Include pilot-shaped and alpha.3 draft cases without private assets; no Studfleet checkout, BrickBench-Runs, network, image pull or inference required.
 
 ## Stage Report: ideation
 
@@ -120,3 +128,14 @@ RK validates generated views and their trusted inputs; Studfleet remains the onl
 
 ### Feedback Cycles
 - Cycle 1: manager review 2026-12-04 (agent-message e5b9b2da): no architectural objection; incorporate the listed clarifications (see the revision assignment) before the captain's approval. Stage: ideation.
+
+## Stage Report: ideation (cycle 2)
+
+- DONE: Revise the design in the entity body to incorporate every clarification in the manager review (Feedback Cycles cycle 1); keep the Problem, update Proposed approach, Risk evidence, Expected surface, Acceptance criteria (AC-N with Verified by) and Test plan accordingly.
+  AC-1–4 separate canonical identity, exact bytes, Harbor layout and release evidence. The alpha.3 draft is a negative fixture.
+- DONE: No production code; commit the revised entity in the state checkout; leave git clean.
+  Entity-only revision on the split-root state branch; the tests above are planned implementation proofs, not claimed implementation results.
+
+### Summary
+
+Studfleet writes manifests; RK validates them against an explicit independent bundle. Matching pins proves structural consistency, not image contents or dispatch eligibility.
