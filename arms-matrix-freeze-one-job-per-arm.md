@@ -192,3 +192,16 @@ Candidate `69c8129`, 22 files and 1,545 changed lines versus 760–1,270 estimat
 ### Summary
 
 The 21 matrix tests passed, but two independent queue-to-aggregation checks found user-visible failures. No paid jobs or candidate fixes; the two known base-suite failures remain out of scope. State is local; the SSH origin rejects this VM's key.
+
+## Stage Report: implementation (cycle 2)
+
+- DONE: F1 (AC-4) — distinguish provider evidence from an observed endpoint for direct Codex arms.
+  The override regression first failed with `confirmed route mismatch`; at `ae79f75`, the same provider-only rollout holds attempt two for `unknown route` when telemetry is required and admits it when optional.
+- DONE: F2 (AC-5) — retain verifier reward parse errors as `unparsed` through aggregation.
+  The queue-to-aggregation regression first returned `infrastructure` for nonnumeric `reward.txt`; at `ae79f75`, Harbor's real parser exception produces `unparsed`, while a disk error still produces `infrastructure`.
+- DONE: Run the offline suite and check for regressions outside the two known base failures.
+  `uv run --frozen pytest -q tests/unit tests/cli tests/translate`: 831 passed; only `test_matrix_specs_carry_query_mode_batch` and `test_rk_research_new_creates_scaffold_tree` failed.
+
+### Summary
+
+Code commit `ae79f75` fixes both findings without changing admission policy, receipt schema requirements, or Harbor pins. The cumulative change is 22 files and 1,642 changed lines versus the 1,270-line upper estimate (+29.3%, above the stated ~25% tolerance); this needs captain-visible design review before gate advancement. State is committed locally; the GitHub SSH origin rejects this VM's key.
