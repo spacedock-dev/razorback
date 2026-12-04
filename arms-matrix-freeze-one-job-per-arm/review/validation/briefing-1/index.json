@@ -1,0 +1,15 @@
+{
+  "type": "Briefing",
+  "version": "1",
+  "id": "briefing:k6c93h8a4wy6zm6q93sc2gz7:validation:attempt-1:revision-1",
+  "question": "Approve the arms matrix freeze at validation (fresh re-review after correction ae79f75) and merge to done?",
+  "artifacts": [
+    {
+      "id": "artifact:k6c93h8a4wy6zm6q93sc2gz7:validation:attempt-1:revision-1:item-1",
+      "uri": "git-root://state/2df0eb6c7cd11f6e778939cecdde837961317cc2/validation/arms-matrix-freeze-one-job-per-arm.md",
+      "rev": "sha256:6a1edddd188c3a84454ce660c362a7691285e12cb3f4c1ee067bb20415aa94ff",
+      "mediaType": "text/markdown",
+      "summary": ": AC-1 parent + isolated children; AC-2 exact selection and effective attempts (200/4/2, no backfill); AC-3 invalid selection admits no compute; AC-4 admission controls incl. F1 fix (provider vs endpoint evidence); AC-5 reconciliation incl. F2 fix (unparsed retained)."
+    }
+  ]
+}

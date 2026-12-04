@@ -62,6 +62,14 @@ gates:
               application:
                 target-stage: implementation
                 state: consumed
+        - id: gate:k6c93h8a4wy6zm6q93sc2gz7:validation
+          stage: validation
+          attempts:
+            - id: gate-attempt:k6c93h8a4wy6zm6q93sc2gz7-validation-1
+              briefing:
+                id: briefing:k6c93h8a4wy6zm6q93sc2gz7:validation:attempt-1:revision-1
+                digest: sha256:05b7dd0357891eacc5f13808a6173317321571c1926312e4c78ae1aa14d13010
+                room-ref: '@review/validation/briefing-1'
 started: 2026-12-04T21:33:44Z
 worktree: /home/exedev/razorback-refit/.worktrees/spacedock-ensign-arms-matrix-freeze-one-job-per-arm
 ---
