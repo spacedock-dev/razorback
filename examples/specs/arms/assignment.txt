@@ -1,0 +1,2 @@
+Example registration only: compare the v0 and alpha instruction for model-051.
+The smoke selection contributes; qualification runs do not. No paid execution.

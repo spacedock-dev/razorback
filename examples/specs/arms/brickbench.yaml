@@ -1,0 +1,55 @@
+version: 1
+study: brickbench-example
+setting: offline
+registration:
+  path: assignment.txt
+  sha256: 419ad68906fa4ecbf15638fffcb23cab9b12a0140f3d0f4b183865da4869ad32
+catalog:
+- model-051
+attempts: 1
+contrasts:
+- - v0
+  - alpha
+policy:
+  max_trials: 2
+  max_usd: 0
+  reserve_usd: 1
+  slots: 1
+selections:
+  smoke:
+    include:
+    - model-*
+    limit: 1
+    purpose: contributing
+  qualification:
+    pairs:
+    - - alpha
+      - model-051
+    purpose: qualification
+arms:
+  alpha:
+    release: alpha
+    release_sha: 8ed3f6ad685b959ead7022518e1af76cd816f8e8
+    image: example.invalid/brickbench@sha256:8ed3f6ad685b959ead7022518e1af76cd816f8e8ec7ccdda1ed4018e8f2223f8
+    author_model: nop
+    route: local
+    effort: none
+    agent:
+      kind: nop
+    variants:
+      model-051:
+        path: variants/alpha/model-051
+        set_id: demo
+  v0:
+    release: v0
+    release_sha: 0270da4daac514f30bece5788a87ad7b800f5947
+    image: example.invalid/brickbench@sha256:0270da4daac514f30bece5788a87ad7b800f59476d0d7e6f70d4b61fbc4f5e9e
+    author_model: nop
+    route: local
+    effort: none
+    agent:
+      kind: nop
+    variants:
+      model-051:
+        path: variants/v0/model-051
+        set_id: demo

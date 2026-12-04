@@ -296,6 +296,7 @@ class ProvenanceBlock(BaseModel):
     agent_cli_hash: str | None = None
     harness_git_sha: str | None = None
     harbor_version: str | None = None
+    matrix_parent: str | None = Field(default=None, exclude_if=lambda v: v is None)
     prompt_file_hashes: dict[str, str] | None = None
     # PKG-8 (spec §3.2 + §8.2): plugin inventory + solver_workflow content hash.
     plugins: list[dict[str, str]] | None = None

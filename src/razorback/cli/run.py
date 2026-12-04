@@ -2,6 +2,7 @@
 # ABOUTME: Maps razorback typed errors to documented exit codes (§3.4).
 
 import hashlib
+import json
 import os
 import subprocess
 from pathlib import Path
@@ -155,6 +156,9 @@ def run_command(
             "experiment outputs."
         ),
     ),
+    host_policy: Optional[Path] = typer.Option(
+        None, "--host-policy", help="Matrix host capacity and occupancy file."
+    ),
     allow_alias_drift: bool = typer.Option(
         False,
         "--allow-alias-drift",
@@ -198,6 +202,53 @@ def run_command(
     ),
 ) -> None:
     """Execute a frozen spec against harbor and write the run-dir artifacts."""
+    # Detect an index by content, not by its filename. Never silently drop a
+    # legacy budget, ordering, or admission flag on the matrix execution path.
+    import yaml
+
+    try:
+        raw = yaml.safe_load(spec_path.read_text())
+        if isinstance(raw, dict) and str(raw.get("format", "")).startswith(
+            "rk.matrix/"
+        ):
+            import asyncio
+            from razorback.spec.matrix import verified_children
+            from razorback.spec.matrix_run import run_matrix
+
+            doc, children = verified_children(spec_path)
+            if explain:
+                typer.echo(
+                    json.dumps({"index_digest": doc["digest"], "cells": doc["cells"]})
+                )
+                return
+            if (
+                max_budget_usd_running
+                or order_from_run
+                or allow_alias_drift
+                or allow_plugin_drift
+                or materialize != "bind"
+            ):
+                raise ValueError("unsupported legacy run option for matrix")
+            target = runs_dir or resolve_default_runs_dir()
+            if host_policy is None:
+                raise ValueError("--host-policy is required for matrix admission")
+            _run_canary(target.resolve())
+            asyncio.run(run_matrix(doc, children, target, host_policy))
+            return
+        if (
+            isinstance(raw, dict)
+            and isinstance(raw.get("provenance"), dict)
+            and raw["provenance"].get("matrix_parent")
+        ):
+            raise ValueError("run the matrix index, not a standalone child")
+        if host_policy is not None:
+            raise ValueError("--host-policy requires a frozen matrix index")
+    except RazorbackError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(exc.exit_code)
+    except (OSError, ValueError, KeyError, yaml.YAMLError) as exc:
+        typer.echo(f"SpecError: {exc}", err=True)
+        raise typer.Exit(ExitCode.SPEC_ERROR)
     try:
         spec = parse_spec_file(spec_path)
     except SpecError as exc:
