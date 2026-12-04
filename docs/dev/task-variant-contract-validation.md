@@ -25,6 +25,7 @@ gates:
               application:
                 target-stage: ideation
                 state: consumed
+started: 2026-12-04T21:33:44Z
 ---
 
 # Task-variant contract: RK consumes and validates manifests
