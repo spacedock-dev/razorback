@@ -51,6 +51,17 @@ gates:
                 id: briefing:ydjrh5t8af8vw7eqd4ttq183:ideation:attempt-3:revision-1
                 digest: sha256:f86b2c6e8582eb6258f776a267ed55c880d412454c196a33b6431ee5dfbac51b
                 room-ref: '@review/ideation/briefing-3'
+              resolution:
+                type: Resolution
+                id: resolution:spacedock:ydjrh5t8af8vw7eqd4ttq183:ideation:3
+                briefing: briefing:ydjrh5t8af8vw7eqd4ttq183:ideation:attempt-3:revision-1
+                by: person:captain
+                at: "2026-12-04T23:10:21.256038564Z"
+                decision: approve
+                reason: 'CL in chat: ''approve'' (both revised ideation designs; 0.28 constraints to be attached as implementation scope notes)'
+              application:
+                target-stage: implementation
+                state: pending
 started: 2026-12-04T21:33:44Z
 ---
 
