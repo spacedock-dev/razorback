@@ -72,14 +72,29 @@ Compared each field above to the directory basename, parsed metadata and SHA-256
 
 Estimated 5–8 implementation paths: `src/razorback/task_variant/` (schema, single/group checks, ~200–320 lines); `src/razorback/cli/{task_variant,__init__}.py` (~25–50); contract documentation (~40–70); focused tests plus tiny synthetic fixture builder (~140–230). Target ~405–670 added/changed lines, ±25%; revisit scope before adding a Dockerfile interpreter, generator or external service. No change to scoring, Harbor, historical records or existing spec semantics. Matrix wiring and live trial collection remain separate deliverables.
 
-## Acceptance criteria and test plan
+## Acceptance criteria
 
-All criteria are **offline**. No interactive AC or paid run for this entity. Use a checked-in, synthetic two-arm fixture with independently pinned canonical/release values and byte-exact expected outputs; do not require the external pilot checkout for CI. Run `uv run pytest tests/task_variant` and invoke the CLI on fixture directories.
+All criteria are **offline**. No interactive AC or paid run for this entity.
 
-1. A valid pair with the same brief/verifier and different approved kit/image/run substitutions validates as one comparable group. **Verified by:** CLI exits zero and returns both canonical/arm identities; use a multiline brief so a second-line heuristic cannot pass.
-2. Invalid or incomplete variants cannot produce a validated group. **Verified by:** omit each required field, supply wrong type/version/count, change one instruction byte, change the brief and update *both* declared digests, and replace a literal outside the declared spans. Assert nonzero status and field-specific refusals even when both manifests agree. Exercise path escapes and empty/partial verifier maps.
-3. No wrong-image, uncollected-artifact or unbundled/shared verifier task passes offline validation. **Verified by:** move artifacts under `[task]`, omit separate mode, substitute a tag or different platform digest, change/remove an approved COPY rule or helper, or move question material into the author context. Each mutation fails the API and representative CLI cases; no Docker or dispatch required.
-4. Individually well-formed arms cannot silently substitute different common inputs. **Verified by:** compare a pair with divergent trusted task revisions (split/template/verifier) for the same ID, and a set with inconsistent image identity for one release/platform. Refuse the batch; allow differences only at approved slots. Replay the pilot-shaped negative with its tag/missing mode using synthetic bytes; the pinned historical observation above is the worked external example, not a green fixture.
+**AC-1 — A valid pair with the same brief/verifier and different approved kit/image/run substitutions validates as one comparable group.**
+
+Verified by: CLI exits zero and returns both canonical/arm identities; use a multiline brief so a second-line heuristic cannot pass.
+
+**AC-2 — Invalid or incomplete variants cannot produce a validated group.**
+
+Verified by: omit each required field, supply wrong type/version/count, change one instruction byte, change the brief and update *both* declared digests, and replace a literal outside the declared spans. Assert nonzero status and field-specific refusals even when both manifests agree. Exercise path escapes and empty/partial verifier maps.
+
+**AC-3 — No wrong-image, uncollected-artifact or unbundled/shared verifier task passes offline validation.**
+
+Verified by: move artifacts under `[task]`, omit separate mode, substitute a tag or different platform digest, change/remove an approved COPY rule or helper, or move question material into the author context. Each mutation fails the API and representative CLI cases; no Docker or dispatch required.
+
+**AC-4 — Individually well-formed arms cannot silently substitute different common inputs.**
+
+Verified by: compare a pair with divergent trusted task revisions (split/template/verifier) for the same ID, and a set with inconsistent image identity for one release/platform. Refuse the batch; allow differences only at approved slots. Replay the pilot-shaped negative with its tag/missing mode using synthetic bytes; the pinned historical observation above is the worked external example, not a green fixture.
+
+## Test plan
+
+Use a checked-in, synthetic two-arm fixture with independently pinned canonical/release values and byte-exact expected outputs; do not require the external pilot checkout for CI. Run `uv run pytest tests/task_variant` and invoke the CLI on fixture directories.
 
 ## Stage Report: ideation
 
