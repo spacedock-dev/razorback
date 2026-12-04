@@ -63,6 +63,7 @@ gates:
                 target-stage: implementation
                 state: consumed
 started: 2026-12-04T21:33:44Z
+worktree: /home/exedev/razorback-refit/.worktrees/spacedock-ensign-arms-matrix-freeze-one-job-per-arm
 ---
 # Arms: rk freeze expands arms into one Harbor job per arm (matrix and named subsets)
 
