@@ -1,0 +1,15 @@
+{
+  "type": "Briefing",
+  "version": "1",
+  "id": "briefing:ydjrh5t8af8vw7eqd4ttq183:ideation:attempt-1:revision-1",
+  "question": "Approve the ideation design for task-variant-contract-validation (proceed to implementation)?",
+  "artifacts": [
+    {
+      "id": "artifact:ydjrh5t8af8vw7eqd4ttq183:ideation:attempt-1:revision-1:item-1",
+      "uri": "git-root://main/ae7be8dbef8c6a93d31596c6f918b4fdf0e2f313/docs/dev/task-variant-contract-validation.md",
+      "rev": "sha256:88477b1548eebbe2d2e2743e0596348216f06ce9db12e7136d78e560ab80a53b",
+      "mediaType": "text/markdown",
+      "summary": "RK validates generated views and their trusted inputs; Studfleet remains the only prompt generator. The pilot demonstrates why checking a tag, a reported brief hash or just the verifier entry point is insufficient. "
+    }
+  ]
+}

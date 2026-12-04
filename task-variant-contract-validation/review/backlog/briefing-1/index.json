@@ -1,0 +1,15 @@
+{
+  "type": "Briefing",
+  "version": "1",
+  "id": "briefing:ydjrh5t8af8vw7eqd4ttq183:backlog:attempt-1:revision-1",
+  "question": "Approve the task-variant contract task for design (ideation)?",
+  "artifacts": [
+    {
+      "id": "artifact:ydjrh5t8af8vw7eqd4ttq183:backlog:attempt-1:revision-1:item-1",
+      "uri": "git-root://main/7ea94e6af6561e9fe3e909c0f708ba1a402ce486/docs/dev/task-variant-contract-validation.md",
+      "rev": "sha256:1dd6efdc181c0300e3fd90abaaf5856fe53a0a550a38b2b82aa4da7f4485e80e",
+      "mediaType": "text/markdown",
+      "summary": "Backlog seed: RK validates generator-produced task variants against a manifest contract (root artifacts, separate verifier, brief/image cross-variant rules); first consumer is the BrickBench study generator."
+    }
+  ]
+}
