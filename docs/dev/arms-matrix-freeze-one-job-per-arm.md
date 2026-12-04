@@ -3,6 +3,17 @@ title: "Arms: rk freeze expands arms into one Harbor job per arm (matrix and nam
 status: backlog
 source: "CL/Deputy 2026-12-04: Harbor spike owner as RK FO for BrickBench-facing work; manager terms (agent-message 20a96d35); decision authoring-release-and-run-path.md @ Studfleet 5ce83a49"
 id: k6c93h8a4wy6zm6q93sc2gz7
+gates:
+    version: 1
+    records:
+        - id: gate:k6c93h8a4wy6zm6q93sc2gz7:backlog
+          stage: backlog
+          attempts:
+            - id: gate-attempt:k6c93h8a4wy6zm6q93sc2gz7-backlog-1
+              briefing:
+                id: briefing:k6c93h8a4wy6zm6q93sc2gz7:backlog:attempt-1:revision-1
+                digest: sha256:98b064d0602e1b6bf2e51d152d61bf9700f4816c26219ddeb89a06030ea7255f
+                room-ref: '@review/backlog/briefing-1'
 ---
 # Arms: rk freeze expands arms into one Harbor job per arm (matrix and named subsets)
 

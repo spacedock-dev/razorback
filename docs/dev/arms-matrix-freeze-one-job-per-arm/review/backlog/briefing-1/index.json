@@ -1,0 +1,15 @@
+{
+  "type": "Briefing",
+  "version": "1",
+  "id": "briefing:k6c93h8a4wy6zm6q93sc2gz7:backlog:attempt-1:revision-1",
+  "question": "Approve arms-matrix-freeze-one-job-per-arm for design (ideation)?",
+  "artifacts": [
+    {
+      "id": "artifact:k6c93h8a4wy6zm6q93sc2gz7:backlog:attempt-1:revision-1:item-1",
+      "uri": "git-root://main/144b4a7ece3b19a640c283104f82172495221db6/docs/dev/arms-matrix-freeze-one-job-per-arm.md",
+      "rev": "sha256:625fdea652fc7b4f373dc20b0906fc7924e9006e8849e3bd5bb76aff1f95814d",
+      "mediaType": "text/markdown",
+      "summary": "Backlog seed of an RK task (first consumer: the BrickBench study)."
+    }
+  ]
+}
