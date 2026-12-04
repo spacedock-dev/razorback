@@ -129,6 +129,10 @@ RK validates generated views and their trusted inputs; Studfleet remains the onl
 ### Feedback Cycles
 - Cycle 1: manager review 2026-12-04 (agent-message e5b9b2da): no architectural objection; incorporate the listed clarifications (see the revision assignment) before the captain's approval. Stage: ideation.
 
+Manager review (agent-message e5b9b2da), verbatim:
+
+> Keep v1 small. Use arm_id = immutable ENTRY ID (separate from display name), (split, canonical_task_id), a resolvable trusted task-catalog revision+digest, question-graph digest (verifier side only), effective set_id and inventory SHA or explicit null/null, and run command as an argv array. Separate release_version, release_manifest_sha256, author_platform (e.g. linux/amd64), and immutable final platform image digest. Reference the release manifest for kit/guide/checker/hull/renderer/base pins; do not duplicate its bill of materials. Keep the exact instruction/template/byte-span checks and expected verifier file map including tests/Dockerfile. Provide an explicit CLI input for the independent trust bundle (--trusted-inputs or a digest-bound frozen parent reference); never derive expected values solely from a variant neighbor. Distinguish manifest_matches_pins (decidable offline) from image_contents_attested (unknown unless a trusted build/inspection receipt binds that exact digest). Offline structural success is valid; unknown is not permission to dispatch. A draft with null final_image_digest or failed qualification is non-runnable; the alpha.3 draft is a concrete negative fixture, not a release to admit. The manifest writer is owned on the Studfleet side (extends the private generator); RK validates only. Canonical pinned BrickAgent task sheet/template is the authority for brief/questions; do NOT fetch or depend on BrickBench-Runs during offline validation; BrickBench-Runs@feecb33 is bound in the study/analysis adapter for the Published player only; if sources disagree, surface drift rather than substituting.
+
 ## Stage Report: ideation (cycle 2)
 
 - DONE: Revise the design in the entity body to incorporate every clarification in the manager review (Feedback Cycles cycle 1); keep the Problem, update Proposed approach, Risk evidence, Expected surface, Acceptance criteria (AC-N with Verified by) and Test plan accordingly.
@@ -138,4 +142,4 @@ RK validates generated views and their trusted inputs; Studfleet remains the onl
 
 ### Summary
 
-Studfleet writes manifests; RK validates them against an explicit independent bundle. Matching pins proves structural consistency, not image contents or dispatch eligibility.
+Studfleet writes manifests; RK validates them against an explicit independent bundle. Matching pins proves structural consistency, not image contents or dispatch eligibility. The state revision is committed locally; push to `origin` failed because HTTPS credentials are unavailable.
