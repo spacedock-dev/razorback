@@ -1,8 +1,7 @@
 ---
 title: "Task-variant contract: RK consumes and validates generator manifests (first consumer: the BrickBench study generator)"
-status: backlog
+status: ideation
 source: "CL/Deputy 2026-12-04: Harbor spike owner as RK FO for BrickBench-facing work; manager terms (agent-message 20a96d35); decision authoring-release-and-run-path.md @ Studfleet 5ce83a49"
-worktree: /home/exedev/razorback-bb
 id: ydjrh5t8af8vw7eqd4ttq183
 gates:
     version: 1
@@ -15,6 +14,17 @@ gates:
                 id: briefing:ydjrh5t8af8vw7eqd4ttq183:backlog:attempt-1:revision-1
                 digest: sha256:3f361c32e38fed6baf11dfdfb867d13f39b35dfc3b091eb75e6c3f6f78d98d1b
                 room-ref: '@review/backlog/briefing-1'
+              resolution:
+                type: Resolution
+                id: resolution:spacedock:ydjrh5t8af8vw7eqd4ttq183:backlog:1
+                briefing: briefing:ydjrh5t8af8vw7eqd4ttq183:backlog:attempt-1:revision-1
+                by: person:captain
+                at: "2026-12-04T21:33:39.596777581Z"
+                decision: approve
+                reason: 'CL in chat: ''proceed'' (approve the four RK tasks into ideation, contract first)'
+              application:
+                target-stage: ideation
+                state: consumed
 ---
 
 # Task-variant contract: RK consumes and validates manifests

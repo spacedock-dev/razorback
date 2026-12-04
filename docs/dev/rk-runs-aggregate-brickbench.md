@@ -1,6 +1,6 @@
 ---
 title: "rk runs aggregate and diff over Harbor run dirs (BrickBench arms)"
-status: backlog
+status: ideation
 source: "CL/Deputy 2026-12-04: Harbor spike owner as RK FO for BrickBench-facing work; manager terms (agent-message 20a96d35); decision authoring-release-and-run-path.md @ Studfleet 5ce83a49"
 id: 0zwz5n9d3q1qe2x8j09sb9r7
 gates:
@@ -14,6 +14,17 @@ gates:
                 id: briefing:0zwz5n9d3q1qe2x8j09sb9r7:backlog:attempt-1:revision-1
                 digest: sha256:49f9e0ab3abf1e6538104344378e6b97f7830f99a300a9a622451972bee95030
                 room-ref: '@review/backlog/briefing-1'
+              resolution:
+                type: Resolution
+                id: resolution:spacedock:0zwz5n9d3q1qe2x8j09sb9r7:backlog:1
+                briefing: briefing:0zwz5n9d3q1qe2x8j09sb9r7:backlog:attempt-1:revision-1
+                by: person:captain
+                at: "2026-12-04T21:33:40.092929649Z"
+                decision: approve
+                reason: 'CL in chat: ''proceed'' (approve the four RK tasks into ideation)'
+              application:
+                target-stage: ideation
+                state: consumed
 ---
 # rk runs aggregate and diff over Harbor run dirs (BrickBench arms)
 
