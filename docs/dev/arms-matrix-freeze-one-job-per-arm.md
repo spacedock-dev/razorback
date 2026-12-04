@@ -25,6 +25,7 @@ gates:
               application:
                 target-stage: ideation
                 state: consumed
+started: 2026-12-04T21:33:44Z
 ---
 # Arms: rk freeze expands arms into one Harbor job per arm (matrix and named subsets)
 
