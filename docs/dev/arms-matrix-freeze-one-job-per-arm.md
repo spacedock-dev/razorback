@@ -67,14 +67,24 @@ The first and third probes require an isolated `harbor==0.27.0` Python environme
 
 Estimated changed lines (additions + deletions): schema/parser and new matrix planner/index under `src/razorback/spec/` 180–300; freeze writer and CLI entry points 80–150; `cli/run.py`, child translation, budget/receipt integration 100–200; `tests/` plus an `examples/specs/` matrix fixture 200–350. Allow ~25% outside these ranges for existing conventions; return to design if this requires a Harbor upgrade, scheduler rewrite or changes to legacy spec semantics. No variant builder or BrickBench-specific solver logic here.
 
-## Acceptance criteria and test plan
+## Acceptance criteria
 
 All criteria are **offline**. No interactive AC: actual model quality, pulling private images, and paid runs do not prove matrix selection.
 
-1. **Freeze is reproducible and arm-isolated.** Verified by: freeze the example twice from identical inputs, compare stable parent/child hashes and ordered cells, parse each selected child and translate it. Assert one config per participating arm, one agent per config, exact variant paths, release/image/prompt pins, requested effort and sample counts. Vary a pin and check identity changes; tamper with a child/variant and assert refusal before launch. Published yields no child or cell. A legacy nop spec still follows its original single-spec path.
-2. **Named selections narrow the same matrix.** Verified by: CLI previews and freezes of the one fixture produce exactly 200/4/2 and the expected ordered tuples for full/glob/sparse; preview matches the persisted index (same parent hash, recorded selector). Add asymmetric eligibility and multiple attempts to catch accidental Cartesian expansion or counting tasks instead of attempts.
-3. **Invalid selection cannot admit compute.** Verified by: table-driven CLI cases for an unknown subset, arm, explicit task or ineligible pair, unmatched include and all-excluded/zero-limit result. Assert nonzero exit, offending selector in diagnostic, no runnable index published, and zero materializer and dispatcher calls. Never fall back to full.
-4. **Execution respects selection, shared limits and identity.** Verified by: drive `rk run` with a recording local job runner and deterministic budget charges; assert dispatched task/attempt identities equal those in the selected index, observed peak within the common cap, and exhaustion in arm one stops further admission. Inspect per-attempt receipts for all five identity fields despite different variant directory names. Reconcile smoke then full against the same parent and assert no completed identity counts twice.
+**AC-1 — Freeze is reproducible and arm-isolated.** Verified by: freeze the example twice from identical inputs, compare stable parent/child hashes and ordered cells, parse each selected child and translate it.
+
+**AC-2 — Named selections narrow the same matrix.** Verified by: CLI previews and freezes of the one fixture produce exactly 200/4/2 and the expected ordered tuples for full/glob/sparse; preview matches the persisted index (same parent hash, recorded selector).
+
+**AC-3 — Invalid selection cannot admit compute.** Verified by: table-driven CLI cases for an unknown subset, arm, explicit task or ineligible pair, unmatched include and all-excluded/zero-limit result.
+
+**AC-4 — Execution respects selection, shared limits and identity.** Verified by: drive `rk run` with a recording local job runner and deterministic budget charges; assert dispatched task/attempt identities equal those in the selected index, observed peak within the common cap, and exhaustion in arm one stops further admission.
+
+## Test plan
+
+- **AC-1:** Assert one config per participating arm, one agent per config, exact variant paths, release/image/prompt pins, requested effort and sample counts. Vary a pin and check identity changes; tamper with a child/variant and assert refusal before launch. Published yields no child or cell. A legacy nop spec still follows its original single-spec path.
+- **AC-2:** Add asymmetric eligibility and multiple attempts to catch accidental Cartesian expansion or counting tasks instead of attempts.
+- **AC-3:** Assert nonzero exit, offending selector in diagnostic, no runnable index published, and zero materializer and dispatcher calls. Never fall back to full.
+- **AC-4:** Inspect per-attempt receipts for all five identity fields despite different variant directory names. Reconcile smoke then full against the same parent and assert no completed identity counts twice.
 
 ## Dependencies and exclusions
 
