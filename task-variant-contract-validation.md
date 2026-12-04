@@ -160,3 +160,19 @@ Manager review (agent-message e5b9b2da), verbatim:
 ### Summary
 
 Studfleet writes manifests; RK validates them against an explicit independent bundle. Matching pins proves structural consistency, not image contents or dispatch eligibility. The state revision is committed locally; push to `origin` failed because HTTPS credentials are unavailable.
+
+## Implementation summary
+
+`f1ff668` (red) and `f9e6720` (green), branch `task-variant-contract-validation`. `razorback.task_variant.records` defines strict v1 wire records; `contract.validate(variant_dirs, trusted_inputs)` checks independent pins, exact template/brief/slot bytes, argv, confined verifier files, group identity and distinct evidence; `harbor` checks raw TOML and the real **Harbor 0.28.0** `TaskConfig` for schema `1.4`. `razorback.cli.task_variant` adds `rk variant validate --trusted-inputs BUNDLE DIR...`. `docs/task-variant-v1.md` documents the wire format, offline prerequisite and exit semantics.
+
+Scope choices against Proposed approach: the schema probe runs via a separately cached, version-pinned `uv tool run --offline` so normal RK 0.6.6 tasks remain unaffected (§ Result and handoff; AC-3). Without the tool or with an unsupported schema it refuses rather than claiming success. The initial v1 author view allows instruction-only, image-only, single-step inputs; unmodeled context settings are refused. Exact trusted `tests/Dockerfile` bytes bind approved COPY rules rather than inventing a general-purpose Dockerfile interpreter. This is not a Studfleet writer or an image inspection tool. Synthetic pilot-shaped/draft negatives reproduce the documented disqualifiers, not private releases. Net surface 10 files / +836 vs 405–670 ±25% (within upper tolerance); extra surface is mostly mutation tests and explicit wire type checks.
+
+## Stage Report: implementation
+
+- DONE: TDD `rk variant validate` and native lint boundary. Red: 35 failures (missing command/API) at `f1ff668`; native Harbor lint already passed on the valid view. Green: `unshare -Urn env UV_OFFLINE=true uv run --frozen pytest -q tests/task_variant` → 39 passed. The mutated, producer-rehashed brief passes native lint on both arms and fails RK. A real network-isolated `rk` subprocess on the positive pair returned exit zero, keys `entry-A`/`entry-B`, attestation `unknown` and dispatch false for both. Tests also isolate null final digest, failed qualification, correct versus wrong receipts, and missing schema executable.
+- DONE: Implementation summary, contract docs, and actual pinned Harbor schema validation. No generator, image pull, submission, or dependency change to the existing runner.
+- DONE: `uv run --frozen pytest -q tests/unit tests/cli tests/translate tests/task_variant` → 845 passed, only the two declared base failures (`test_matrix_specs_carry_query_mode_batch`, `test_rk_research_new_creates_scaffold_tree`); last additional ambiguous-path test is included in the separate 39-pass offline rerun. Code commits are local and the code worktree is clean.
+
+### Summary
+
+Ready for validation against AC-1–4. The state checkout is committed locally; origin SSH authentication is unavailable on this VM (`Permission denied (publickey)`).
