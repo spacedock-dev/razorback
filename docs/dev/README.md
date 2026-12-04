@@ -1,5 +1,6 @@
 ---
 commissioned-by: spacedock@0.29.0-pre1
+state: .spacedock-state
 entity-type: task
 entity-label: task
 entity-label-plural: tasks

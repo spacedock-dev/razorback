@@ -30,3 +30,4 @@ examples/specs/**/provenance.yaml
 runs/
 .cache_home/
 _research/
+docs/dev/.spacedock-state/
