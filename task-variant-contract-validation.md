@@ -170,9 +170,9 @@ Scope choices against Proposed approach: the schema probe runs via a separately 
 
 ## Stage Report: implementation
 
-- DONE (AC-1): `unshare -Urn env UV_OFFLINE=true uv run --frozen pytest -q tests/task_variant -k 'cli_and_harbor_lint or distinct_split_and_bound_stock'` → `2 passed, 37 deselected in 14.70s`. The CLI returns distinct ENTRY IDs for valid neighbors, rejects a missing trust bundle, and rejects rehashed brief drift that Harbor lint accepts. Distinct splits do not alias.
-- DONE (AC-2, AC-3): `unshare -Urn env UV_OFFLINE=true uv run --frozen pytest -q tests/task_variant -k 'manifest_claims or actual_view or catalog_question_graph or release_platform or schema_tool or ambiguous_verifier'` → `31 passed, 8 deselected in 23.78s`. These mutations check refusal of noncanonical task bytes, substitution or argv drift, verifier and layout violations, and inconsistent release identity. An unavailable Harbor schema tool cannot produce a structural pass.
-- DONE (AC-4): `unshare -Urn env UV_OFFLINE=true uv run --frozen pytest -q tests/task_variant -k evidence_not_admission` → `6 passed, 33 deselected in 8.09s`. Only an exact-digest receipt establishes attestation; a null digest fails structural validation, failed qualification is reported separately, and no case authorizes dispatch.
+- DONE: AC-1 — `unshare -Urn env UV_OFFLINE=true uv run --frozen pytest -q tests/task_variant -k 'cli_and_harbor_lint or distinct_split_and_bound_stock'` → `2 passed, 37 deselected in 14.70s`. The CLI returns distinct ENTRY IDs for valid neighbors, rejects a missing trust bundle, and rejects rehashed brief drift that Harbor lint accepts. Distinct splits do not alias.
+- DONE: AC-2, AC-3 — `unshare -Urn env UV_OFFLINE=true uv run --frozen pytest -q tests/task_variant -k 'manifest_claims or actual_view or catalog_question_graph or release_platform or schema_tool or ambiguous_verifier'` → `31 passed, 8 deselected in 23.78s`. These mutations check refusal of noncanonical task bytes, substitution or argv drift, verifier and layout violations, and inconsistent release identity. An unavailable Harbor schema tool cannot produce a structural pass.
+- DONE: AC-4 — `unshare -Urn env UV_OFFLINE=true uv run --frozen pytest -q tests/task_variant -k evidence_not_admission` → `6 passed, 33 deselected in 8.09s`. Only an exact-digest receipt establishes attestation; a null digest fails structural validation, failed qualification is reported separately, and no case authorizes dispatch.
 
 ### Summary
 
