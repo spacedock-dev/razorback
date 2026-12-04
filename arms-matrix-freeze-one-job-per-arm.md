@@ -205,3 +205,14 @@ The 21 matrix tests passed, but two independent queue-to-aggregation checks foun
 ### Summary
 
 Code commit `ae79f75` fixes both findings without changing admission policy, receipt schema requirements, or Harbor pins. The cumulative change is 22 files and 1,642 changed lines versus the 1,270-line upper estimate (+29.3%, above the stated ~25% tolerance); this needs captain-visible design review before gate advancement. State is committed locally; the GitHub SSH origin rejects this VM's key.
+
+## Stage Report: validation (cycle 2)
+
+- DONE: Fresh re-review of the corrected candidate (`ae79f75`): reproduce each AC's Verified by clause from a clean checkout; re-test F1 and F2; full suite.
+  All five AC passed. Provider-only evidence admitted attempt two when optional and held it as unknown when required; a real Harbor reward parse exception remained `unparsed` through aggregation, while an I/O error remained `infrastructure`.
+- DONE: Rewrite `validation/arms-matrix-freeze-one-job-per-arm.md` as the cycle-2 validation report: PASS/FAIL per AC with command output, findings blocking/non-blocking, gate decision.
+  The report records selection/plan comparisons, refusal before compute, admission and reconciliation outcomes; 24 matrix tests passed. The full suite had four failures, each independently reproduced on `fcf23e3`.
+
+### Summary
+
+Technical validation recommends PASSED, with no further code correction. Gate advancement requires captain design review: 1,642 changed lines versus a 1,270 upper estimate (+29.3%, beyond ~25%). State is local; the SSH origin rejects this VM's key.
