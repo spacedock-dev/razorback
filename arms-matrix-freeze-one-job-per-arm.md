@@ -178,3 +178,16 @@ Compatibility and boundaries (Proposed approach §§3–5 and Risk evidence): th
 ### Summary
 
 Candidate `69c8129`, 22 files and 1,545 changed lines versus 760–1,270 estimated (+22% over the upper estimate, within the stated ~25% tolerance). No paid runs. State is committed locally; this VM's SSH key is not authorized to push to the GitHub origin.
+
+## Stage Report: validation
+
+- DONE: Independent validation from a clean checkout of `69c8129`; reproduced the five verified-by clauses.
+  `validation/arms-matrix-freeze-one-job-per-arm.md` records commands, outputs, and standalone offline probes. AC-1/2/3 pass; the locked job and both modern Harbor JobPlan probes passed with two attempts.
+- DONE: Write PASS/FAIL per AC with command output, findings and gate decision.
+  AC-4 fails on a confirmed mismatch derived from provider-only telemetry; AC-5 fails on a real Harbor reward-parse exception recorded as infrastructure. Both are owned Material findings; recommend REJECTED pending FO disposition.
+- DONE: No production code; entity left clean.
+  The candidate HEAD remains `69c8129`. Only the path-scoped validation report and this stage record were committed in the state checkout; no frontmatter changed.
+
+### Summary
+
+The 21 matrix tests passed, but two independent queue-to-aggregation checks found user-visible failures. No paid jobs or candidate fixes; the two known base-suite failures remain out of scope. State is local; the SSH origin rejects this VM's key.
