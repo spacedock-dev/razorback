@@ -122,6 +122,10 @@ Freeze owns selection; run consumes only verified children named by the index. T
 ### Feedback Cycles
 - Cycle 1: manager review 2026-12-04 (agent-message e5b9b2da): no architectural objection; incorporate the listed clarifications (see the revision assignment) before the captain's approval. Stage: ideation.
 
+Manager clarification (verbatim):
+
+> Use the matrix index as the single execution/aggregation artifact; link it to the existing preregistration/assignment entry, do not invent a second study manifest. Keep both a subset-independent parent hash and an exact frozen selection/index digest. Aggregate by parent + study/setting + canonical task ID + immutable arm_id + attempt; use receipts to establish which cells actually ran. For diff, pair on same setting/task/author model and the declared contrast; retain missing, timeout-with-model, unparsed and infrastructure outcomes as distinct. Do not pool authors/settings. Deduplicate the same receipt across smoke/full, but include smoke in the full analysis only if predeclared and pins unchanged; qualification-only stays separate. For shared task filters, define and test whether limit is applied globally before each arm eligibility intersection: for matched comparisons one selected ordered list then intersect, never silently fill a missing counterpart with another task. Keep exact sparse pairs sparse. Keep the 0.6.6 vs 0.27 distinction: test the effective generated JobPlan/attempt count with the target Harbor version, not only the YAML or an isolated selector test. No matrix per release: one parent per registered comparison/cohort and setting; v0 and approved alpha are separate arms with separate release/image pins in that parent; same image for the same release across tasks; set_id belongs to the job/task. Changed pins create a new parent revision, never a retroactive migration of a running pilot. Matrix-wide policy: total authorized spend/trial cap across children, declared attempts, no silent retries, strict identity/effort checks, halt further admissions for the affected arm on confirmed effort mismatch. Host policy (shared occupancy, disk, CPU/load) is separate; 2 slots and 5 GB are studfleet-claude values only. Define the two-zero-response counter per arm/route, not across unrelated arms/hosts. Missing telemetry is unknown, not a zero or an effort mismatch; hold admission for review if required. Preserve running trials and record reason/scope. Strictest applicable host/study cap wins.
+
 ## Stage Report: ideation (cycle 2)
 
 - DONE: Revise the design in the entity body to incorporate every clarification in the manager review (Feedback Cycles cycle 1); keep the Problem, update Proposed approach, Risk evidence, Expected surface, Acceptance criteria (AC-N with Verified by) and Test plan accordingly.
@@ -132,3 +136,5 @@ Freeze owns selection; run consumes only verified children named by the index. T
 ### Summary
 
 The matrix index links the existing registration and distinguishes parent identity from exact selection. The five offline criteria cover selection, pinned Harbor expansion, admission and receipt reconciliation; matrix behavior is proposed, not claimed implemented.
+
+State committed locally; push to the HTTPS origin failed because no GitHub credentials were available. The first officer can sync from an authenticated checkout.
