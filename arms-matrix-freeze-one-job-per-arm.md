@@ -51,6 +51,17 @@ gates:
                 id: briefing:k6c93h8a4wy6zm6q93sc2gz7:ideation:attempt-3:revision-1
                 digest: sha256:5debdc6e93e5351ff315d1fcf5736dbabf036eedb21f3bcf8e5cde2e7d2bf2f4
                 room-ref: '@review/ideation/briefing-3'
+              resolution:
+                type: Resolution
+                id: resolution:spacedock:k6c93h8a4wy6zm6q93sc2gz7:ideation:3
+                briefing: briefing:k6c93h8a4wy6zm6q93sc2gz7:ideation:attempt-3:revision-1
+                by: person:captain
+                at: "2026-12-04T23:10:21.952042893Z"
+                decision: approve
+                reason: 'CL in chat: ''approve'' (both revised ideation designs; 0.28 constraints to be attached as implementation scope notes)'
+              application:
+                target-stage: implementation
+                state: pending
 started: 2026-12-04T21:33:44Z
 ---
 # Arms: rk freeze expands arms into one Harbor job per arm (matrix and named subsets)
