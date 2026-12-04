@@ -1,6 +1,6 @@
 ---
 title: "Task-variant contract: RK consumes and validates generator manifests (first consumer: the BrickBench study generator)"
-status: ideation
+status: implementation
 source: "CL/Deputy 2026-12-04: Harbor spike owner as RK FO for BrickBench-facing work; manager terms (agent-message 20a96d35); decision authoring-release-and-run-path.md @ Studfleet 5ce83a49"
 id: ydjrh5t8af8vw7eqd4ttq183
 gates:
@@ -61,7 +61,7 @@ gates:
                 reason: 'CL in chat: ''approve'' (both revised ideation designs; 0.28 constraints to be attached as implementation scope notes)'
               application:
                 target-stage: implementation
-                state: pending
+                state: consumed
 started: 2026-12-04T21:33:44Z
 ---
 
