@@ -42,6 +42,10 @@ gates:
                 id: briefing:k6c93h8a4wy6zm6q93sc2gz7:ideation:attempt-2:revision-1
                 digest: sha256:dc42eb45b7c468fe2a40fdf8683842bac61e1391699ef8a8885dfae7eebbe0bb
                 room-ref: '@review/ideation/briefing-2'
+              withdrawal:
+                by: agent:first-officer
+                at: "2026-12-04T22:19:09.65453484Z"
+                reason: review feedback from the Studfleet manager (e5b9b2da) requires design changes before approval; revision dispatched
 started: 2026-12-04T21:33:44Z
 ---
 # Arms: rk freeze expands arms into one Harbor job per arm (matrix and named subsets)
@@ -107,3 +111,6 @@ Studfleet decision `authoring-release-and-run-path.md` at `5ce83a49`; translator
 ### Summary
 
 Freeze owns selection; run consumes only verified children named by the index. The probes support this division without claiming compatibility between the two Harbor versions or a successful live benchmark.
+
+### Feedback Cycles
+- Cycle 1: manager review 2026-12-04 (agent-message e5b9b2da): no architectural objection; incorporate the listed clarifications (see the revision assignment) before the captain's approval. Stage: ideation.
