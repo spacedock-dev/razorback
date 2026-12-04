@@ -155,3 +155,23 @@ Manager clarification (verbatim):
 The matrix index links the existing registration and distinguishes parent identity from exact selection. The five offline criteria cover selection, pinned Harbor expansion, admission and receipt reconciliation; matrix behavior is proposed, not claimed implemented.
 
 State committed locally; push to the HTTPS origin failed because no GitHub credentials were available. The first officer can sync from an authenticated checkout.
+
+## Implementation summary
+
+`rk freeze SPEC --subset NAME [--preview]` uses `spec/matrix.py` for registration, shared selection, ordered cells, parent/index identities and atomic bundle publication. `rk run BUNDLE/matrix.json [--explain]` verifies all children before admission. `spec/matrix_run.py` translates `harbor-local` children and submits individual planned trials through Harbor's queue; `matrix_admission.py` owns one ledger per invocation. `matrix_receipts.from_artifacts` checks source bundles before reconciling receipts. The synthetic BrickBench declaration, inputs and operating instructions are under `examples/specs/arms/`; no pilot registration, private pin or historical receipt was modified.
+
+Compatibility and boundaries (Proposed approach §§3–5 and Risk evidence): the project lock stays **0.6.6**; the 0.28.0 task-schema/lint subprocess is separate. Unknown schema and fields ignored by the older executor refuse freeze. A green Harbor lint is not an RK treatment validation. The modern-version probes establish plan multiplicity, not live runtime compatibility. The first implementation uses sequential jobs/trials with an exclusive host lease and an expiring operator-owned unrelated-occupancy snapshot; slots are ceilings. A reservation limits admissions, not a provider's eventual charge. No new scheduler, provider adapter, live image lookup or diff CLI. Child specs are run only through the index. The run directory retains the index snapshot; preserve the original bundle to verify inputs during aggregation.
+
+## Stage Report: implementation
+
+- DONE: TDD deliverable for the opt-in matrix form in rk freeze: failing tests first, then implementation, then green. `b921d8c` is the red contract (matrix resolver and admission module not present); `69c8129` implements the candidate. `uv run --frozen pytest -q tests/unit/matrix`: 21 passed.
+- AC-1/2: `test_exact_bundle_and_effective_jobs` freezes full twice, compares exact bytes and subset identities, inspects both actual 0.6.6 `Job.create` plans at two attempts and tampers with three artifact layers. `test_selection` distinguishes 200 full, four shared-filter and two exact cells; backfill after asymmetric eligibility would fail.
+- AC-3: invalid named, matched and exact selectors fail in the CLI before bundle creation. `test_revisions_leave_pilot_intact` also refuses direct execution of an otherwise valid child.
+- AC-4: `test_run_creates_one_job_per_arm_and_reserves_before_submit` executes Harbor's Job lifecycle with a fake submit boundary: two job results, one receipt, second arm held. Reducer tests distinguish host/study limits, scoped zero streaks, mismatch and unknown; rollout tests distinguish missing logs from confirmed zero.
+- AC-5: receipt tests keep qualification and changed revisions out, deduplicate, flag conflicts and preserve unmatched/failure classes; a separately measured author is not paired. Saved output, not generated tokens, establishes timeout-with-model.
+- DONE: Implementation summary naming modules, CLI/Harbor surfaces and deviations. Isolated JobPlan probes found **0.27.0 uses `n_attempts`**, while **0.28.0 uses `n_samples`** (passing `n_samples` on 0.27 silently dropped the second attempt). Each version generated two attempts per selected variant, concurrency ceiling one, retries zero. `harbor lint --json` returned `[]` for a separate-verifier task that RK rejects because 0.6.6 would ignore `verifier.environment_mode`.
+- DONE: Full unit/CLI/translate suite except the two declared base failures; atomic commits and clean code worktree. Supplementary `-m 'not integration'` also collected two unmarked integration cases that require a configured Spacedock plugin directory and Claude credentials; those environment-dependent cases failed, not the matrix suite.
+
+### Summary
+
+Candidate `69c8129`, 22 files and 1,545 changed lines versus 760–1,270 estimated (+22% over the upper estimate, within the stated ~25% tolerance). No paid runs. State is committed locally; this VM's SSH key is not authorized to push to the GitHub origin.
