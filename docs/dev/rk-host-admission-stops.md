@@ -3,6 +3,17 @@ title: "rk run: host admission and stop lines from structured trial data (pilot 
 status: backlog
 source: "CL/Deputy 2026-12-04: Harbor spike owner as RK FO for BrickBench-facing work; manager terms (agent-message 20a96d35); decision authoring-release-and-run-path.md @ Studfleet 5ce83a49"
 id: fw41c4dq01b02vb5fcts808z
+gates:
+    version: 1
+    records:
+        - id: gate:fw41c4dq01b02vb5fcts808z:backlog
+          stage: backlog
+          attempts:
+            - id: gate-attempt:fw41c4dq01b02vb5fcts808z-backlog-1
+              briefing:
+                id: briefing:fw41c4dq01b02vb5fcts808z:backlog:attempt-1:revision-1
+                digest: sha256:d2eb34947db080a7918190daa63c463c47d295cfee69e339ddd38b8bdca64237
+                room-ref: '@review/backlog/briefing-1'
 ---
 # rk run: host admission and stop lines from structured trial data (pilot chain inheritance)
 
