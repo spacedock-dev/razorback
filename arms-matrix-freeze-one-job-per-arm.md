@@ -165,12 +165,15 @@ Compatibility and boundaries (Proposed approach §§3–5 and Risk evidence): th
 ## Stage Report: implementation
 
 - DONE: TDD deliverable for the opt-in matrix form in rk freeze: failing tests first, then implementation, then green. `b921d8c` is the red contract (matrix resolver and admission module not present); `69c8129` implements the candidate. `uv run --frozen pytest -q tests/unit/matrix`: 21 passed.
+  `git log -2 --oneline` shows the matrix contract tests at `b921d8c` immediately before the implementation at `69c8129`.
 - AC-1/2: `test_exact_bundle_and_effective_jobs` freezes full twice, compares exact bytes and subset identities, inspects both actual 0.6.6 `Job.create` plans at two attempts and tampers with three artifact layers. `test_selection` distinguishes 200 full, four shared-filter and two exact cells; backfill after asymmetric eligibility would fail.
 - AC-3: invalid named, matched and exact selectors fail in the CLI before bundle creation. `test_revisions_leave_pilot_intact` also refuses direct execution of an otherwise valid child.
 - AC-4: `test_run_creates_one_job_per_arm_and_reserves_before_submit` executes Harbor's Job lifecycle with a fake submit boundary: two job results, one receipt, second arm held. Reducer tests distinguish host/study limits, scoped zero streaks, mismatch and unknown; rollout tests distinguish missing logs from confirmed zero.
 - AC-5: receipt tests keep qualification and changed revisions out, deduplicate, flag conflicts and preserve unmatched/failure classes; a separately measured author is not paired. Saved output, not generated tokens, establishes timeout-with-model.
 - DONE: Implementation summary naming modules, CLI/Harbor surfaces and deviations. Isolated JobPlan probes found **0.27.0 uses `n_attempts`**, while **0.28.0 uses `n_samples`** (passing `n_samples` on 0.27 silently dropped the second attempt). Each version generated two attempts per selected variant, concurrency ceiling one, retries zero. `harbor lint --json` returned `[]` for a separate-verifier task that RK rejects because 0.6.6 would ignore `verifier.environment_mode`.
+  `git show --format= --name-only 69c8129` lists the freeze, run, admission and receipt modules named in the implementation summary.
 - DONE: Full unit/CLI/translate suite except the two declared base failures; atomic commits and clean code worktree. Supplementary `-m 'not integration'` also collected two unmarked integration cases that require a configured Spacedock plugin directory and Claude credentials; those environment-dependent cases failed, not the matrix suite.
+  `git status --porcelain` in the code worktree returned no entries; HEAD remains the tested candidate `69c8129`.
 
 ### Summary
 
