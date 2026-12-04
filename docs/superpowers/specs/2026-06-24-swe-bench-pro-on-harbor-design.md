@@ -2,7 +2,7 @@
 
 Date: 2026-06-24
 Status: design approved (rev 2, post Codex adversarial review); entities filed
-to `docs/razorback-implementation/` backlog.
+to the `docs/dev/` backlog (formerly `docs/razorback-implementation/`).
 
 ## Goal
 

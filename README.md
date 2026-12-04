@@ -27,7 +27,7 @@ packages/razorback-plugin-dab/ DAB task generator plugin
 examples/specs/                example and matrix specs
 examples/drivers/              matrix dispatch and aggregation scripts
 examples/solver_workflows/     solver workflow READMEs
-docs/razorback-implementation/ active Spacedock implementation workflow
+docs/dev/                         active Spacedock development workflow (standard template, refit 2026-12-04)
 tests/                         unit and integration tests
 ```
 

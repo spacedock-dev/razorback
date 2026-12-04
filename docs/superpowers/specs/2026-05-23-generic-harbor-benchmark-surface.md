@@ -544,7 +544,7 @@ in the cycle-3 first pass; staff review surfaced the gap).**
     dataset hosts, web-search invocations, and LLM-as-oracle
     patterns. Mirrors `wp`'s contract (the in-flight
     External-oracle audit entity at
-    `docs/razorback-implementation/dab-verify-stage-external-oracle-audit.md`).
+    `docs/dev/dab-verify-stage-external-oracle-audit.md`).
     If `wp` ships, the scaffold's template references the
     `rk audit` taint module's pattern catalog
     (`src/razorback/audit/taint.py:20-30` `forbidden_lookup`)
@@ -994,7 +994,7 @@ captain directive. Six-commit migration sequence per §2.11.
 
 **This cycle's revisions** (from cycle-3 first pass + staff
 design review at
-`docs/razorback-implementation/_evidence/staff-review-hm-design.md`):
+`docs/dev/_evidence/staff-review-hm-design.md`):
 
 - §1.1 + §1.2 scenarios now show `rk audit --policy strict` +
   `taint_status:` surfacing in `rk score` + the smoke-gate
