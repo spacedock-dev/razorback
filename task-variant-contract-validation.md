@@ -178,3 +178,18 @@ Scope choices against Proposed approach: the schema probe runs via a separately 
 ### Summary
 
 Ready for validation against AC-1–4. The state checkout is committed locally; origin SSH authentication is unavailable on this VM (`Permission denied (publickey)`).
+
+## Stage Report: implementation (cycle 3)
+
+- DONE: Reproduce F1 and F2 with failing tests first.
+  On `f9e6720`, the one-arm `agent-budget` and `image-scheme` mutations both failed at `assert not r["manifest_matches_pins"]`: the unchanged bundle certified both invalid views.
+- DONE: Refuse unapproved time budgets (F1, AC-1).
+  `2144aa9` removes agent, verifier and build timeout overrides from the v1 allowlist; setting only entry-A's deadline to one second now refuses the group without using entry-B as the authority.
+- DONE: Validate the repository reference and exact digest (F2, AC-3).
+  `2144aa9` rejects `https://badimage` with the correct digest suffix; the positive registry/port/path/tag case with that same digest passes. The existing tag-only case remains a refusal.
+- DONE: Run offline acceptance tests and the full suite.
+  `unshare -Urn env UV_OFFLINE=true uv run --frozen pytest -q tests/task_variant`: 42 passed. `uv run --frozen pytest`: 915 passed, 12 skipped, 4 failed: the two known matrix/scaffold failures and the same base-reproduced integration failures (missing Spacedock plugin path and Claude credentials) documented in the validation report.
+
+### Summary
+
+Both false successes are corrected in `2144aa9`; no acceptance criterion changed. Cumulative surface is 10 files, +860/−0 versus the 670-line estimate (+28.4%, above the 25% tolerance); this needs captain-visible design review before gate advancement. State sync is local only: origin denies SSH public-key authentication.
