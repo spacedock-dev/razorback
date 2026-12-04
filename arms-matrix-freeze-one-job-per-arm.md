@@ -37,6 +37,11 @@ gates:
                 by: agent:first-officer
                 at: "2026-12-04T21:43:44.852942399Z"
                 reason: 'report-incomplete: stage report lacks a ''## Acceptance criteria'' section (merged with the test plan); AC scan cannot bind evidence'
+            - id: gate-attempt:k6c93h8a4wy6zm6q93sc2gz7-ideation-2
+              briefing:
+                id: briefing:k6c93h8a4wy6zm6q93sc2gz7:ideation:attempt-2:revision-1
+                digest: sha256:dc42eb45b7c468fe2a40fdf8683842bac61e1391699ef8a8885dfae7eebbe0bb
+                room-ref: '@review/ideation/briefing-2'
 started: 2026-12-04T21:33:44Z
 ---
 # Arms: rk freeze expands arms into one Harbor job per arm (matrix and named subsets)
