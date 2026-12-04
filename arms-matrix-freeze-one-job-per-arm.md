@@ -1,6 +1,6 @@
 ---
 title: "Arms: rk freeze expands arms into one Harbor job per arm (matrix and named subsets); first consumer BrickBench"
-status: validation
+status: implementation
 source: "CL/Deputy 2026-12-04: Harbor spike owner as RK FO for BrickBench-facing work; manager terms (agent-message 20a96d35); decision authoring-release-and-run-path.md @ Studfleet 5ce83a49"
 id: k6c93h8a4wy6zm6q93sc2gz7
 gates:
@@ -137,6 +137,7 @@ Studfleet decision `authoring-release-and-run-path.md` at `5ce83a49`; translator
 Freeze owns selection; run consumes only verified children named by the index. The probes support this division without claiming compatibility between the two Harbor versions or a successful live benchmark.
 
 ### Feedback Cycles
+- Cycle 2: validation REJECTED (F1 AC-4: provider-only evidence from a supported OPENAI_BASE_URL override falsely stops the next trial; F2 AC-5: malformed verifier output classified as infrastructure instead of unparsed) — correction dispatched to implementation.
 - Cycle 1: manager review 2026-12-04 (agent-message e5b9b2da): no architectural objection; incorporate the listed clarifications (see the revision assignment) before the captain's approval. Stage: ideation.
 
 Manager clarification (verbatim):
