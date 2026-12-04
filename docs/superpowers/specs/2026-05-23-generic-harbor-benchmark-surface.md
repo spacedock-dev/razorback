@@ -544,7 +544,7 @@ in the cycle-3 first pass; staff review surfaced the gap).**
     dataset hosts, web-search invocations, and LLM-as-oracle
     patterns. Mirrors `wp`'s contract (the in-flight
     External-oracle audit entity at
-    `docs/dev/dab-verify-stage-external-oracle-audit.md`).
+    `docs/dev/validation/dab-verify-stage-external-oracle-audit.md`).
     If `wp` ships, the scaffold's template references the
     `rk audit` taint module's pattern catalog
     (`src/razorback/audit/taint.py:20-30` `forbidden_lookup`)
