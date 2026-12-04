@@ -30,16 +30,53 @@ started: 2026-12-04T21:33:44Z
 # Arms: rk freeze expands arms into one Harbor job per arm (matrix and named subsets)
 
 ## Problem
-Generic: any study whose arms differ in task variant (image, prompt), not only in agent or model. Harbor 0.27.0@fc5ab8e crosses tasks × agents with one job-level environment (job_plan.py:145–173), so arms that differ in image or prompt need their own task variant and their own JobConfig; the Studfleet decision (authoring-release-and-run-path.md @ 5ce83a49) is one job per runnable arm with named smoke subsets. Today rk builds one JobConfig with one agent (translate.py on local/glm54-docker-pilot@33e8481).
 
-## Acceptance criteria
-- An arm = model/route, requested effort, agent kind, release version+SHA, eligible tasks, attempts. `rk freeze` expands `arms:` into one frozen spec per arm plus a matrix index; `rk run` consumes the index under one concurrency/budget limit; no implicit task × wrong-release combination. Each arm's task variant binds its image by digest (one private image per kit release, reused across tasks) and its prompt hashes. Published builds are a dataset player and schedule zero trials. Receipts keep (study, setting, canonical task ID, arm, attempt). First acceptance: one matrix, 2 arms × 100 tasks × 1 attempt; dry preview shows 200 cells, 4 for both arms × 2 selected tasks, 2 for an explicit sparse pair; an invalid or empty selector refuses before any dispatch. Harbor include globs → exclude → limit apply to canonical IDs before materialization. No separate smoke matrix.
+A treatment can change the prompt and installed kit as well as the model. If two treatments share a Harbor job, both agents get both task variants. The extra trials look legitimate but measure the wrong treatment. BrickBench needs a 100-task comparison and a small, reproducible smoke selection from that same comparison. Published builds are comparison data, not a third agent.
 
-## Test plan
-Unit tests on freeze expansion and the index (no Harbor dispatch); dry preview counts 200/4/2 and refusal cases; a fixture spec in examples/specs/.
+## Proposed approach
 
-## Out of scope
-Agent binary or image building; paid runs; changing Harbor.
+- Add an opt-in matrix form to `rk freeze`; leave the no-`arms:` path alone. Declare study/setting, pinned ordered canonical task catalog, uniquely named arms, attempts, and named selections once. Each runnable arm fixes agent kind, model/route, requested effort, kit release version and SHA, private image digest, prompt hashes and eligible canonical IDs. A release reuses one image across tasks; the adapter supplies release-specific task variants, not the scheduling identity. Published is a dataset player with no runnable arm.
+- Compute the full eligible ordered cell list `(arm, canonical ID, attempt)` first. Proposed `--subset NAME` intersects with it: select arms and filter their ordered eligible canonical IDs by Harbor include globs, exclude globs, then limit; alternatively list exact arm/task pairs, retaining their declared attempts. Do not turn pairs into independent lists. Reject unknown names, explicit ineligible pairs, duplicate identities and empty results before materializing anything. Preview and freeze use this same resolver.
+- Write a versioned index recording parent matrix hash (independent of subset), selector/name, exact ordered cells and count, and relative paths and content hashes for one existing-style frozen spec per **selected runnable arm**. Bind each canonical ID to the exact arm-specific materialization, digest and prompt hashes. Validate variant metadata against the pins before admission; refuse drift. No second smoke spec and no live resolution of a broader dataset during run.
+- `rk run <index>` verifies the index and child inputs, translates each child into one single-agent JobConfig with explicit selected variant tasks and the arm’s sample count. For v1 run jobs sequentially with the common trial cap and **one** budget ledger across arms (no fresh allowance per job). Check remaining allowance at admission; exhaustion prevents further admissions. Preserve `(study, setting, canonical task ID, arm, attempt)` in receipts and use the parent identity to distinguish previously completed smoke cells from new attempts; do not silently rerun or double-count them. A preview is not authorization for any other cell.
+- Simplest alternative rejected: add all variants to `tasks` and both agents to `agents` in one config. Harbor has no per-agent eligibility edge there. Separate hand-authored full and smoke specs avoid that cross product but let treatment pins and eligibility diverge.
 
-## Depends on
-Studfleet decision authoring-release-and-run-path.md @ 5ce83a49; RK base 33e8481. Related: bc task identity strata (receipts), gn paired diff.
+## Risk evidence (read-only, no jobs launched)
+
+| Probe | Observed result and consequence |
+|---|---|
+| Harbor 0.27.0, `JobConfig.model_fields` and `JobPlan.build_trial_configs` with tasks `release-alpha, release-v0`, agents `nop, oracle`, `n_samples=2` | `tasks` and `agents` are lists, `environment` a single config. Returned all four task/agent combinations twice (8 trials), not two intended combinations twice (4). Splitting before translation matters. |
+| RK `33e8481`, parse `examples/specs/nop.yaml` and call `spec_to_job_config(..., job_name='probe', jobs_dir=Path('unscheduled'))` | Returned one `nop` agent, one `hello-world` task and `n_attempts=1`. RK pins Harbor **0.6.6**; the 0.27 probe is separate, not proof that RK runs on 0.27. Keep the pinned translator as the child path; if moving pins, prove attempts/concurrency mapping explicitly rather than passing old fields through. |
+| Harbor 0.27.0 `DatasetConfig._filter_task_ids` over `LocalTaskId(path=Path(f'model-{i:03}'))` for `i=1..100` in order | Include `model-05[1-4]`, exclude `model-052`, limit 2 returned `051,053` (IDs prefixed `model-`). Enumerating both arms at attempt 1 produced 200 full cells, 4 filtered cells. Taking only `(alpha,051),(v0,053)` gave 2; verified sparse ⊆ filtered ⊆ full. This exercised the counting rule, **not** an existing RK matrix CLI. |
+
+The first and third probes require an isolated `harbor==0.27.0` Python environment; the second uses the normal RK lock. Neither requires registry access, private images, a solver or a running daemon after dependencies are installed.
+
+## Expected surface and tolerance
+
+Estimated changed lines (additions + deletions): schema/parser and new matrix planner/index under `src/razorback/spec/` 180–300; freeze writer and CLI entry points 80–150; `cli/run.py`, child translation, budget/receipt integration 100–200; `tests/` plus an `examples/specs/` matrix fixture 200–350. Allow ~25% outside these ranges for existing conventions; return to design if this requires a Harbor upgrade, scheduler rewrite or changes to legacy spec semantics. No variant builder or BrickBench-specific solver logic here.
+
+## Acceptance criteria and test plan
+
+All criteria are **offline**. No interactive AC: actual model quality, pulling private images, and paid runs do not prove matrix selection.
+
+1. **Freeze is reproducible and arm-isolated.** Verified by: freeze the example twice from identical inputs, compare stable parent/child hashes and ordered cells, parse each selected child and translate it. Assert one config per participating arm, one agent per config, exact variant paths, release/image/prompt pins, requested effort and sample counts. Vary a pin and check identity changes; tamper with a child/variant and assert refusal before launch. Published yields no child or cell. A legacy nop spec still follows its original single-spec path.
+2. **Named selections narrow the same matrix.** Verified by: CLI previews and freezes of the one fixture produce exactly 200/4/2 and the expected ordered tuples for full/glob/sparse; preview matches the persisted index (same parent hash, recorded selector). Add asymmetric eligibility and multiple attempts to catch accidental Cartesian expansion or counting tasks instead of attempts.
+3. **Invalid selection cannot admit compute.** Verified by: table-driven CLI cases for an unknown subset, arm, explicit task or ineligible pair, unmatched include and all-excluded/zero-limit result. Assert nonzero exit, offending selector in diagnostic, no runnable index published, and zero materializer and dispatcher calls. Never fall back to full.
+4. **Execution respects selection, shared limits and identity.** Verified by: drive `rk run` with a recording local job runner and deterministic budget charges; assert dispatched task/attempt identities equal those in the selected index, observed peak within the common cap, and exhaustion in arm one stops further admission. Inspect per-attempt receipts for all five identity fields despite different variant directory names. Reconcile smoke then full against the same parent and assert no completed identity counts twice.
+
+## Dependencies and exclusions
+
+Studfleet decision `authoring-release-and-run-path.md` at `5ce83a49`; translator reference RK `33e8481`; coordinate identity fields with bc and comparable run dirs with gn. The adapter/release publisher owns variant contents and evidence for Published. Agent binaries, image builds, paid runs, Harbor changes and paired-diff implementation are out of scope.
+
+## Stage Report: ideation
+
+- DONE: Design in the entity body.
+  Selected one child and one job per runnable arm; specified exact-cell selection, shared limits, scope tolerance, offline ACs and refusal tests.
+- DONE: Record the probe evidence in the entity so the gate can judge the approach; no production code.
+  Exercised Harbor’s eight-trial cross product, RK’s one-agent translator and Harbor filtering yielding the 200/4/2 counting oracle in separate pinned environments.
+- DONE: Leave the entity clean with the design committed on main via the stage report.
+  Only this entity body is in the stage commit.
+
+### Summary
+
+Freeze owns selection; run consumes only verified children named by the index. The probes support this division without claiming compatibility between the two Harbor versions or a successful live benchmark.
