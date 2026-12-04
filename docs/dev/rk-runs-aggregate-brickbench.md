@@ -3,6 +3,17 @@ title: "rk runs aggregate and diff over Harbor run dirs (BrickBench arms)"
 status: backlog
 source: "CL/Deputy 2026-12-04: Harbor spike owner as RK FO for BrickBench-facing work; manager terms (agent-message 20a96d35); decision authoring-release-and-run-path.md @ Studfleet 5ce83a49"
 id: 0zwz5n9d3q1qe2x8j09sb9r7
+gates:
+    version: 1
+    records:
+        - id: gate:0zwz5n9d3q1qe2x8j09sb9r7:backlog
+          stage: backlog
+          attempts:
+            - id: gate-attempt:0zwz5n9d3q1qe2x8j09sb9r7-backlog-1
+              briefing:
+                id: briefing:0zwz5n9d3q1qe2x8j09sb9r7:backlog:attempt-1:revision-1
+                digest: sha256:49f9e0ab3abf1e6538104344378e6b97f7830f99a300a9a622451972bee95030
+                room-ref: '@review/backlog/briefing-1'
 ---
 # rk runs aggregate and diff over Harbor run dirs (BrickBench arms)
 
