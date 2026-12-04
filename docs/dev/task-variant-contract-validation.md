@@ -33,6 +33,10 @@ gates:
                 id: briefing:ydjrh5t8af8vw7eqd4ttq183:ideation:attempt-1:revision-1
                 digest: sha256:fd5984c1b528a867731369e2480a6b9e539e8a2727b8f0f99bcb6e1657ec0b17
                 room-ref: '@review/ideation/briefing-1'
+              withdrawal:
+                by: agent:first-officer
+                at: "2026-12-04T21:43:44.785395318Z"
+                reason: 'report-incomplete: stage report lacks a ''## Acceptance criteria'' section (merged with the test plan); AC scan cannot bind evidence'
 started: 2026-12-04T21:33:44Z
 ---
 
