@@ -63,6 +63,7 @@ gates:
                 target-stage: implementation
                 state: consumed
 started: 2026-12-04T21:33:44Z
+worktree: /home/exedev/razorback-refit/.worktrees/spacedock-ensign-task-variant-contract-validation
 ---
 
 # Task-variant contract: RK consumes and validates manifests
