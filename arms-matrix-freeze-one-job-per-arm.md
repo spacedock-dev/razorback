@@ -1,6 +1,6 @@
 ---
 title: "Arms: rk freeze expands arms into one Harbor job per arm (matrix and named subsets); first consumer BrickBench"
-status: implementation
+status: validation
 source: "CL/Deputy 2026-12-04: Harbor spike owner as RK FO for BrickBench-facing work; manager terms (agent-message 20a96d35); decision authoring-release-and-run-path.md @ Studfleet 5ce83a49"
 id: k6c93h8a4wy6zm6q93sc2gz7
 gates:
