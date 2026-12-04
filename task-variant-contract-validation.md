@@ -37,6 +37,11 @@ gates:
                 by: agent:first-officer
                 at: "2026-12-04T21:43:44.785395318Z"
                 reason: 'report-incomplete: stage report lacks a ''## Acceptance criteria'' section (merged with the test plan); AC scan cannot bind evidence'
+            - id: gate-attempt:ydjrh5t8af8vw7eqd4ttq183-ideation-2
+              briefing:
+                id: briefing:ydjrh5t8af8vw7eqd4ttq183:ideation:attempt-2:revision-1
+                digest: sha256:1007d06cb20b8622f84062137c40f3ccca157f7df785a934c40b37b109273e3e
+                room-ref: '@review/ideation/briefing-2'
 started: 2026-12-04T21:33:44Z
 ---
 
