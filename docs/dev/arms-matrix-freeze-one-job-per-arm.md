@@ -33,6 +33,10 @@ gates:
                 id: briefing:k6c93h8a4wy6zm6q93sc2gz7:ideation:attempt-1:revision-1
                 digest: sha256:742d2e6ce66894bfce75093aa993f035017a075ec5944a94fad6aa1fd7534e23
                 room-ref: '@review/ideation/briefing-1'
+              withdrawal:
+                by: agent:first-officer
+                at: "2026-12-04T21:43:44.852942399Z"
+                reason: 'report-incomplete: stage report lacks a ''## Acceptance criteria'' section (merged with the test plan); AC scan cannot bind evidence'
 started: 2026-12-04T21:33:44Z
 ---
 # Arms: rk freeze expands arms into one Harbor job per arm (matrix and named subsets)
