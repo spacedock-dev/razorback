@@ -46,6 +46,11 @@ gates:
                 by: agent:first-officer
                 at: "2026-12-04T22:19:08.865207842Z"
                 reason: review feedback from the Studfleet manager (e5b9b2da) requires design changes before approval; revision dispatched
+            - id: gate-attempt:ydjrh5t8af8vw7eqd4ttq183-ideation-3
+              briefing:
+                id: briefing:ydjrh5t8af8vw7eqd4ttq183:ideation:attempt-3:revision-1
+                digest: sha256:f86b2c6e8582eb6258f776a267ed55c880d412454c196a33b6431ee5dfbac51b
+                room-ref: '@review/ideation/briefing-3'
 started: 2026-12-04T21:33:44Z
 ---
 
