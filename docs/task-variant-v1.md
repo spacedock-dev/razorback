@@ -44,8 +44,10 @@ contains a complete synthetic worked example; wire types are in `task_variant/re
   are required. Their complete approved bytes include all COPY rules and helpers.
 * This profile admits only `author_inputs: ["instruction.md"]`, a single-step Linux
   prebuilt author image, root `/work` collection, and a separate verifier built from
-  `tests/`. Unmodeled task files or TOML execution/context settings are refused instead
-  of guessing their effect. Normal `rk run` tasks do not go through this profile.
+  `tests/`. The image name may include a DNS/IPv4 registry and port or a tag, but
+  must end in `@` plus the exact pinned digest. The bundle does not authorize time
+  budget overrides; leave agent, verifier, and build timeouts at Harbor defaults.
+  Unmodeled task files or TOML execution/context settings are refused. Normal `rk run` tasks do not go through this profile.
 
 ## Interpreting a report
 

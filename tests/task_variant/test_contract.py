@@ -77,6 +77,8 @@ def test_manifest_claims(study, field, value):
         ("shared", "environment_mode"),
         ("artifacts", "artifacts"),
         ("tag", "docker_image"),
+        ("image-scheme", "docker_image"),
+        ("agent-budget", "agent"),
         ("schema", "schema"),
         ("harbor-invalid", "task.toml"),
         ("pilot", "environment_mode"),
@@ -112,6 +114,10 @@ def test_actual_view(study, change, field):
         toml.write_text(
             text.replace('artifacts = ["/work"]\n', "").replace("[task]", '[task]\nartifacts = ["/work"]')
         )
+    if change == "image-scheme":
+        toml.write_text(text.replace("study/kit@", "https://badimage@"))
+    if change == "agent-budget":
+        toml.write_text(text + "[agent]\ntimeout_sec = 1\n")
     if change == "tag":
         toml.write_text(text.split("@")[0] + ':latest"\n')
     if change == "schema":
@@ -124,6 +130,12 @@ def test_actual_view(study, change, field):
     r = report(study)
     assert not r["manifest_matches_pins"]
     assert field in str(r["errors"] + [v["errors"] for v in r["variants"]])
+
+
+def test_registry_port_and_tag_with_exact_digest(study):
+    toml = study[1][0] / "task.toml"
+    toml.write_text(toml.read_text().replace("study/kit@", "registry.example:5000/study/kit:alpha@"))
+    assert report(study)["manifest_matches_pins"]
 
 
 def repin(study):
