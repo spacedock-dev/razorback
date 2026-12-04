@@ -1,75 +1,20 @@
-# Validation — task-variant-contract-validation
+## Stage Report: validation (cycle 2)
 
-**Gate recommendation: REJECTED.** Against candidate `f9e6720` (base `fcf23e3`), the 39 acceptance tests pass offline, but the actual CLI also accepts an unapproved one-arm time budget and an invalid author image reference. Neither requires changing a trusted byte. These are false structural successes, not claims that RK dispatched a job.
+**Technical recommendation: PASSED. Delivery: HOLD for captain design review.** Both cycle-1 false successes now refuse in the installed CLI, and all four ACs pass. The corrected implementation exceeds its approved size tolerance; a technical pass does not authorize a tolerance change.
 
-| Criterion | Result | Independent evidence |
-|---|---|---|
-| AC-1: explicit trust, identity and comparability | **FAIL** | Both ENTRY IDs survive the same display name; approved differences and distinct splits pass. Missing trust input, changed catalog, duplicate key and two producer-rehashed briefs refuse. But the same bundle certifies two different author time budgets (F1). |
-| AC-2: canonical bytes and substitutions | **PASS** | Multiline brief, repeated slot and deliverable pass; literal/brief edits with new producer hashes, reversed spans, changed deliverable bytes, range/count, whole digest and argv boundary fail. Question graph and bound stock changed on both arms refuse. Null/null and independently bound stock pass; half-null or omitted fields fail. |
-| AC-3: Harbor view | **FAIL** | Misplaced artifacts, shared verifier, extra/missing/symlinked files, changed COPY/helper bytes, author context, bad version/release/platform/digest, equivocation across task keys, absent field, unsupported schema and the pilot-shaped fixture all refuse. A malformed reference with the correct digest suffix nevertheless passes both the schema check and RK (F2). |
-| AC-4: evidence without permission | **PASS** | `test_evidence_not_admission` passes all six receipt/qualification/digest cases, including the synthetic alpha.3 draft. Wrong or absent receipt leaves attestation unknown; exact receipt attests; qualification remains failed when applicable, null final digest fails structure, and dispatch stays false. |
+Reviewed `2144aa9` on `task-variant-contract-validation` against base `fcf23e3`. Started from a clean assigned checkout. The real Harbor 0.28.0 schema tool was cached as documented. Network isolation was enforced by `unshare -Urn`, not inferred from lack of network calls. Used synthetic inputs; no private release, registry or live job was needed.
 
-## Blocking review findings
+| Acceptance criterion | Result and observed evidence |
+|---|---|
+| AC-1 — independent identity and comparability | **PASS.** Two ENTRY IDs with the same display name and task key passed as `entry-A`, `entry-B`. CLI probes below refused missing bundle (usage exit 2), damaged catalog, duplicate key and bilateral brief edits even after both local hashes were regenerated. `test_distinct_split_and_bound_stock` passed for the same arm and task ID in different splits. One-arm time-budget mutation now refuses. |
+| AC-2 — canonical bytes and authorized slots | **PASS.** Multiline CRLF/UTF-8 brief, repeated kit slot and deliverable passed the control. Literal/brief edits, range, reversed spans, count, slot value, final instruction hash and argv regrouping failed. Both-arm question-file edits with regenerated manifest graph hashes failed (`test_catalog_question_graph_is_independent`); bilateral set/inventory replacement failed against the original catalog. The null/null and bound-set controls passed; half-null and omitted stock fields refused. |
+| AC-3 — collection, verifier and release | **PASS.** `test_actual_view` refused misplaced artifacts, shared verifier, extra/missing/symlinked files, changed Dockerfile, questions in author context, tag-only image and unsupported TOML schema. Independently changing both helper files and regenerating the manifest hashes still failed. Changed version, release SHA, platform, final digest and unsupported manifest version failed; missing required inventory field failed. `test_release_platform_cannot_equivocate` refused two pinned releases claiming different digests for the same version/platform across task keys. Scheme-prefixed image refused despite an exact digest; registry-with-port and tag plus digest passed. |
+| AC-4 — evidence, not dispatch permission | **PASS.** All six `test_evidence_not_admission` parameterizations passed. Without a receipt, structural success retained unknown attestation; a wrong-digest receipt did not upgrade it; an exact receipt attested. Failed qualification with matching bytes preserved the failure; a null final digest failed structure alone and together with failed qualification. All six kept dispatch authorization false. `test_actual_view[pilot-environment_mode]` refused the synthetic pilot-shaped view. |
 
-**F1 — Different agent budgets pass as comparable** (`src/razorback/task_variant/harbor.py:53–63`). User/workflow: a study operator runs `rk variant validate` before comparing two generated views. Harm: only entry-A declares a one-second author deadline, yet both receive identical success evidence. Boundary: `value-ac[AC-1]` the independent inputs should determine comparability; this is not an approved arm/release substitution. Trigger: `timeout` below differs from `control` only in one `task.toml`; both exit 0. **Material, owned; proposed fix:** refuse unmodeled execution-budget overrides in v1, or validate them against independently pinned policy. Checking that both neighbors agree would not establish authorization. Add a one-arm mutation test.
+### Reproduction and output
 
-**F2 — Invalid image name passes as a digest-qualified image** (`src/razorback/task_variant/harbor.py:68–70`). User/workflow: the generator supplies an author image reference for the operator to validate. Harm: RK certifies a syntactically unusable image, although the exact defect is decidable offline. Boundary: `value-ac[AC-3]` requires a digest-qualified author image, not just a matching digest suffix. Trigger: `image` below passes; `docker image inspect 'https://badimage@sha256:1111111111111111111111111111111111111111111111111111111111111111'` returns `Error response from daemon: invalid reference format` (local inspection only). **Material, owned; proposed fix:** validate the repository-reference syntax as well as the exact digest, offline; test malformed schemes and valid registry/port paths.
-
-No additional non-blocking findings. Proposed dispositions are advisory; no candidate edits or gate state changes made.
-
-## Reproduction
-
-Clean branch at start; Python 3.12.3. The documented Harbor 0.28.0 schema tool was already cached. From the worktree root:
-
-```sh
-unshare -Urn env UV_OFFLINE=true uv run pytest tests/task_variant -v
-```
-
-```text
-tests/task_variant/test_contract.py::test_cli_and_harbor_lint PASSED     [  2%]
-tests/task_variant/test_contract.py::test_manifest_claims[brief_range-value0] PASSED [  5%]
-tests/task_variant/test_contract.py::test_manifest_claims[counts-value1] PASSED [  7%]
-tests/task_variant/test_contract.py::test_manifest_claims[substitutions-value2] PASSED [ 10%]
-tests/task_variant/test_contract.py::test_manifest_claims[instruction_sha256-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa] PASSED [ 12%]
-tests/task_variant/test_contract.py::test_manifest_claims[run_command-value4] PASSED [ 15%]
-tests/task_variant/test_contract.py::test_manifest_claims[question_graph_sha256-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa] PASSED [ 17%]
-tests/task_variant/test_contract.py::test_manifest_claims[inventory_sha256-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb] PASSED [ 20%]
-tests/task_variant/test_contract.py::test_manifest_claims[release_manifest_sha256-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa] PASSED [ 23%]
-tests/task_variant/test_contract.py::test_manifest_claims[author_platform-linux/arm64] PASSED [ 25%]
-tests/task_variant/test_contract.py::test_manifest_claims[final_image_digest-sha256:2222222222222222222222222222222222222222222222222222222222222222] PASSED [ 28%]
-tests/task_variant/test_contract.py::test_manifest_claims[release_version-draft] PASSED [ 30%]
-tests/task_variant/test_contract.py::test_manifest_claims[schema-other] PASSED [ 33%]
-tests/task_variant/test_contract.py::test_manifest_claims[author_inputs-value12] PASSED [ 35%]
-tests/task_variant/test_contract.py::test_actual_view[literal-literal] PASSED [ 38%]
-tests/task_variant/test_contract.py::test_actual_view[duplicate-duplicate] PASSED [ 41%]
-tests/task_variant/test_contract.py::test_actual_view[catalog-catalog] PASSED [ 43%]
-tests/task_variant/test_contract.py::test_actual_view[extra-tests/extra] PASSED [ 46%]
-tests/task_variant/test_contract.py::test_actual_view[missing-check.py] PASSED [ 48%]
-tests/task_variant/test_contract.py::test_actual_view[copy-Dockerfile] PASSED [ 51%]
-tests/task_variant/test_contract.py::test_actual_view[escape-symlink] PASSED [ 53%]
-tests/task_variant/test_contract.py::test_actual_view[context-environment] PASSED [ 56%]
-tests/task_variant/test_contract.py::test_actual_view[shared-environment_mode] PASSED [ 58%]
-tests/task_variant/test_contract.py::test_actual_view[artifacts-artifacts] PASSED [ 61%]
-tests/task_variant/test_contract.py::test_actual_view[tag-docker_image] PASSED [ 64%]
-tests/task_variant/test_contract.py::test_actual_view[schema-schema] PASSED [ 66%]
-tests/task_variant/test_contract.py::test_actual_view[harbor-invalid-task.toml] PASSED [ 69%]
-tests/task_variant/test_contract.py::test_actual_view[pilot-environment_mode] PASSED [ 71%]
-tests/task_variant/test_contract.py::test_distinct_split_and_bound_stock PASSED [ 74%]
-tests/task_variant/test_contract.py::test_evidence_not_admission[None-True-False] PASSED [ 76%]
-tests/task_variant/test_contract.py::test_evidence_not_admission[wrong-True-False] PASSED [ 79%]
-tests/task_variant/test_contract.py::test_evidence_not_admission[exact-True-False] PASSED [ 82%]
-tests/task_variant/test_contract.py::test_evidence_not_admission[exact-False-False] PASSED [ 84%]
-tests/task_variant/test_contract.py::test_evidence_not_admission[None-True-True] PASSED [ 87%]
-tests/task_variant/test_contract.py::test_evidence_not_admission[None-False-True] PASSED [ 89%]
-tests/task_variant/test_contract.py::test_catalog_question_graph_is_independent PASSED [ 92%]
-tests/task_variant/test_contract.py::test_release_platform_cannot_equivocate PASSED [ 94%]
-tests/task_variant/test_contract.py::test_schema_tool_unavailable PASSED [ 97%]
-tests/task_variant/test_contract.py::test_ambiguous_verifier_path_even_if_pinned PASSED [100%]
-
-============================= 39 passed in 32.21s ==============================
-```
-
-Additional CLI probes, each with fresh synthetic inputs. The output columns are case, CLI status, group result, reported IDs and first error; the no-bundle case instead prints whether stderr names the missing option.
+- `unshare -Urn env UV_OFFLINE=true uv run pytest tests/task_variant` → `42 passed in 34.56s` (exit 0). Separate verbose run → `42 passed in 15.00s`. Includes the native Harbor lint control, pinned schema path and missing-schema-tool refusal.
+- Additional end-to-end probes used temporary fixture directories and the real `rk` executable. Commands and stdout follow; the first boolean for `no-bundle` means stderr named `--trusted-inputs`, not structural success. For other rows the boolean is group `manifest_matches_pins`.
 
 ```sh
 unshare -Urn env UV_OFFLINE=true uv run python - <<'PY'
@@ -77,11 +22,13 @@ import json, subprocess, tempfile
 from pathlib import Path
 from tests.task_variant.conftest import study, get, put, sha
 
-for case in ('control', 'no-bundle', 'bad-catalog', 'duplicate', 'slot-order', 'slot-byte', 'stock', 'missing-stock', 'helper', 'timeout', 'image'):
+for case in ('control', 'brief', 'no-bundle', 'bad-catalog', 'duplicate', 'slot-order', 'slot-byte', 'stock', 'missing-stock', 'helper', 'timeout', 'image'):
     with tempfile.TemporaryDirectory() as tmp:
         b, ds = study.__wrapped__(Path(tmp))
         for d in ds:
             m = get(d/'manifest.json')
+            if case == 'brief':
+                p = d/'instruction.md'; raw = p.read_bytes().replace(b'Build.', b'BuilX.'); p.write_bytes(raw); m.update(brief_sha256=sha(raw[2:13]), instruction_sha256=sha(raw))
             if case == 'slot-order': m['substitutions'].reverse()
             if case == 'slot-byte':
                 p = d/'instruction.md'; raw = p.read_bytes(); raw = raw[:18]+b'bad'+raw[21:]; p.write_bytes(raw); m['instruction_sha256'] = sha(raw)
@@ -104,6 +51,7 @@ PY
 
 ```text
 control 0 True ['entry-A', 'entry-B'] -
+brief 1 False ['entry-A', 'entry-B'] instruction brief at byte 2: missing, unsupported or differs from trusted input
 no-bundle 2 True
 bad-catalog 1 False [] trusted_inputs: catalog catalog sha256: missing, unsupported or differs from trusted input
 duplicate 1 False ['entry-A', 'entry-B', 'entry-A'] duplicate arm/task key: missing, unsupported or differs from trusted input
@@ -112,22 +60,32 @@ slot-byte 1 False ['entry-A', 'entry-B'] instruction slot at byte 18: missing, u
 stock 1 False ['entry-A', 'entry-B'] set_id: missing, unsupported or differs from trusted input
 missing-stock 1 False [] 1 validation error for Manifest
 helper 1 False ['entry-A', 'entry-B'] verifier tests/check.py: missing, unsupported or differs from trusted input
-timeout 0 True ['entry-A', 'entry-B'] -
-image 0 True ['entry-A', 'entry-B'] -
+timeout 1 False ['entry-A', 'entry-B'] task.toml unsupported agent fields
+image 1 False ['entry-A', 'entry-B'] environment.docker_image must bind the final platform digest
 ```
 
-## Regression suite
+### Regression suite
 
-`uv run pytest` (exit 1):
+`uv run pytest` exited 1:
 
 ```text
 FAILED tests/integration/test_spacedock_solver_freeze_dir_mechanism.py::test_codex_runtime_dispatch_constructs_inner_agent
 FAILED tests/integration/test_worktree_teardown_preserves_runs.py::test_worktree_remove_force_does_not_destroy_runs
 FAILED tests/unit/test_generate_matrix_specs.py::test_matrix_specs_carry_query_mode_batch
 FAILED tests/unit/test_rk_research_new.py::test_rk_research_new_creates_scaffold_tree
-====== 4 failed, 912 passed, 12 skipped, 116 warnings in 89.56s (0:01:29) ======
+====== 4 failed, 915 passed, 12 skipped, 116 warnings in 89.28s (0:01:29) ======
 ```
 
-The two unit failures are the declared exclusions. I also reran the two failing integration node IDs in a detached base checkout at `fcf23e3` with base `src` on `PYTHONPATH` and the same Python environment: `2 failed in 1.41s`. The same environment errors occur there: absent `RAZORBACK_SPACEDOCK_PLUGIN_DIR` and absent Claude credentials. Neither integration failure is attributed to this candidate. Surface: 10 files, +836/−0, within the stated upper tolerance (670 × 1.25 = 837.5); no AC narrowed.
+Re-ran these exact four node IDs with `PYTHONPATH=<base>/src uv run --no-project --python <candidate-venv>/bin/python python -m pytest <node-ids>` in a detached checkout of `fcf23e3`: `4 failed in 4.65s`. Both runs reported the missing Spacedock plugin directory, missing Claude credentials, missing `data_root` key and absent scaffold `runs/.gitignore`, respectively. No new failure observed; these are non-blocking for this candidate, not a claim that the full suite is green.
 
-Exact acceptance invocation: `unshare -Urn env UV_OFFLINE=true uv run pytest tests/task_variant` → `39 passed in 12.55s` (exit 0).
+### Findings and disposition
+
+- **Resolved Material F1 (AC-1)**: With only entry-A changed to `[agent] timeout_sec = 1`, CLI exit changed from the cycle-1 false zero to 1, naming `agent`. Unmodified group still returns 0.
+- **Resolved Material F2 (AC-3)**: With only entry-A changed to `https://badimage@<correct digest>`, CLI exit changed from the cycle-1 false zero to 1, naming `environment.docker_image`.
+- **Blocking for delivery — Needs decision (surface, not a code defect).** User/workflow: captain deciding whether to accept the corrected candidate. Observable harm from automatic advancement: bypassing the agreed design-review limit. Boundary: `contract[docs/dev/.spacedock-state/task-variant-contract-validation.md#expected-surface-and-tolerance]` declares 405–670 changed lines ±25%; only the captain may accept more. Trigger: `git diff --numstat fcf23e3..2144aa9` totals 10 files, +860/−0; 28.4% over 670, outside the upper bound of 837.5. No AC narrowed. Proposed disposition: route the surface to the captain; no further code fix requested by this review.
+- **Non-blocking:** four full-suite failures reproduced on the base as above. No new technical blocking findings.
+
+### Summary
+
+- DONE: Re-ran all four Verified-by clauses, both rejected reproductions, and the full suite on the corrected candidate.
+- DONE: Recorded per-AC evidence and classified findings. Recommend technical pass; do not advance without the captain's surface decision. Candidate and entity unchanged. State sync could not authenticate to origin (`Permission denied (publickey)`); report available in local state checkout.
