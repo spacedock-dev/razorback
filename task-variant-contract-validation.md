@@ -144,6 +144,7 @@ Run `uv run pytest tests/task_variant` using checked-in synthetic catalog, ENTRY
 RK validates generated views and their trusted inputs; Studfleet remains the only prompt generator. The pilot demonstrates why checking a tag, a reported brief hash or just the verifier entry point is insufficient.
 
 ### Feedback Cycles
+- Cycle 2: stage-report format — DONE items must read '- DONE: <text>'; the AC citation goes inside the text (FO, 2026-12-04).
 - Cycle 1: manager review 2026-12-04 (agent-message e5b9b2da): no architectural objection; incorporate the listed clarifications (see the revision assignment) before the captain's approval. Stage: ideation.
 
 Manager review (agent-message e5b9b2da), verbatim:
