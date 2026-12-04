@@ -62,6 +62,14 @@ gates:
               application:
                 target-stage: implementation
                 state: consumed
+        - id: gate:ydjrh5t8af8vw7eqd4ttq183:validation
+          stage: validation
+          attempts:
+            - id: gate-attempt:ydjrh5t8af8vw7eqd4ttq183-validation-1
+              briefing:
+                id: briefing:ydjrh5t8af8vw7eqd4ttq183:validation:attempt-1:revision-1
+                digest: sha256:399489be0f6a43537e3ae79de37e545341afd3d73b5dedfef1f0a4441d8e124e
+                room-ref: '@review/validation/briefing-1'
 started: 2026-12-04T21:33:44Z
 worktree: /home/exedev/razorback-refit/.worktrees/spacedock-ensign-task-variant-contract-validation
 ---

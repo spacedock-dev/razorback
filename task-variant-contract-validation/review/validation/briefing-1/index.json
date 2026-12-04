@@ -1,0 +1,15 @@
+{
+  "type": "Briefing",
+  "version": "1",
+  "id": "briefing:ydjrh5t8af8vw7eqd4ttq183:validation:attempt-1:revision-1",
+  "question": "Approve the task-variant contract at validation (fresh re-review PASSED AC-1..4 after correction) and merge to done?",
+  "artifacts": [
+    {
+      "id": "artifact:ydjrh5t8af8vw7eqd4ttq183:validation:attempt-1:revision-1:item-1",
+      "uri": "git-root://state/f6c7e979da4a6f5bad5f1c0809c2bba96e2de386/validation/task-variant-contract-validation.md",
+      "rev": "sha256:716e5a633233f57d03de8720220a7c85f5906d7f33241e0e5177fb515369ac48",
+      "mediaType": "text/markdown",
+      "summary": ": AC-1 identity from an explicit trust bundle (F1 fixed: unapproved time budgets refused); AC-2 canonical bytes and authorized substitutions; AC-3 Harbor view incl. exact-digest image reference (F2 fixed); AC-4 evidence without dispatch permission. Full suite green except two base failures."
+    }
+  ]
+}
