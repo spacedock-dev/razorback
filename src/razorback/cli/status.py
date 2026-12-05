@@ -53,7 +53,7 @@ def _live_progress(trial: str) -> dict:
 
 @status_app.command("status")
 def status(run_dir: Path = typer.Argument(..., exists=True, file_okay=False), json_out: bool = typer.Option(False, "--json")) -> None:
-    adm = sorted(run_dir.glob("*/*/admissions.jsonl"))
+    adm = sorted(run_dir.rglob("admissions.jsonl"))
     decisions = []
     for p in adm:
         for line in p.read_text().splitlines():
