@@ -1,4 +1,4 @@
-"""Offline-verifiable, sequential admission at the Harbor 0.6.6 queue boundary."""
+"""Offline-verifiable, sequential admission at the registered Harbor queue boundary."""
 
 from __future__ import annotations
 
@@ -9,15 +9,14 @@ import shutil
 import time
 from collections import Counter
 from contextlib import contextmanager
-from importlib.metadata import version
-from pathlib import Path
+from uuid import uuid4
 
 from harbor.job import Job
+from harbor.models.job.config import JobConfig
 from pydantic import Field
 
-from razorback.spec.matrix import EXECUTOR, stable
+from razorback.spec.matrix import stable
 from razorback.spec.matrix_admission import Host, Ledger, Policy, Strict
-from razorback.translate import spec_to_job_config
 
 
 class HostPolicy(Strict):
@@ -169,13 +168,42 @@ class MatrixJob(Job):
         return results
 
 
-async def run_matrix(doc, children, runs_dir, host_policy):
-    if version("harbor") != EXECUTOR:
-        raise ValueError(f"unsupported matrix executor: require Harbor {EXECUTOR}")
+async def run_matrix(doc, configs, root, host_policy, *, explain=False):
+    from harbor.job_plan import JobPlan
+    from harbor.models.task.verifier_mode import resolve_task_verifier_mode
+    from razorback.spec.matrix_harbor_check import task_config
+
+    jobs = {}
+    summary = {}
+    for a, raw in configs.items():
+        cfg = JobConfig.model_validate(raw, extra="forbid")
+        arm = doc["parent"]["arms"][a]
+        if requested(cfg) != dict(
+            model=arm["author_model"], route=arm["route"], effort=arm["effort"]
+        ):
+            raise ValueError(
+                f"{a}: requested model/route/effort differs from translation"
+            )
+        jobs[a] = cfg
+        tasks = {t.path: task_config(t.path) for t in cfg.tasks}
+        if explain:
+            trials = JobPlan.build_trial_configs(cfg, cfg.tasks, job_id=uuid4())
+            summary[a] = []
+            for trial, (_, t, n) in planned_trials(doc, a, trials):
+                task = tasks[trial.task.path]
+                summary[a].append(
+                    dict(
+                        task=t,
+                        attempt=n,
+                        verifier=resolve_task_verifier_mode(task),
+                        artifacts=task.model_dump(mode="json")["artifacts"],
+                    )
+                )
+    if explain:
+        return dict(index_digest=doc["digest"], cells=doc["cells"], jobs=summary)
     if host_policy is None:
         raise ValueError("--host-policy is required")
     host_policy = host_policy.resolve(strict=True)
-    root = runs_dir.resolve() / doc["parent"]["study"] / doc["digest"]
     # No implicit replay/resume: a crash can leave a reservation without a receipt.
     root.mkdir(parents=True, exist_ok=False)
     (root / "matrix.json").write_bytes(stable(doc))
@@ -242,33 +270,25 @@ async def run_matrix(doc, children, runs_dir, host_policy):
                 )
                 return result
 
-        jobs = []
-        for a, child in children.items():
-            cfg, _ = spec_to_job_config(
-                child, job_name=a, jobs_dir=root, project_root=Path.cwd()
-            )
-            arm = doc["parent"]["arms"][a]
-            if requested(cfg) != dict(
-                model=arm["author_model"], route=arm["route"], effort=arm["effort"]
-            ):
-                raise ValueError(
-                    f"{a}: requested model/route/effort differs from translation"
-                )
+        prepared = []
+        for a, cfg in jobs.items():
             job = await MatrixJob.create(cfg)
-            counts = Counter()
-            planned = []
-            for trial in job._trial_configs:
-                t = trial.task.path.name
-                counts[t] += 1
-                planned.append((trial, (a, t, counts[t])))
-            if {key for _, key in planned} != {
-                tuple(c) for c in doc["cells"] if c[0] == a
-            }:
-                raise ValueError(f"{a}: effective Harbor plan differs from index")
-            job.planned = planned
+            job.planned = planned_trials(doc, a, job._trial_configs)
             job.admit_trial = admit_trial
-            jobs.append(job)
-        for job in jobs:
+            prepared.append(job)
+        for job in prepared:
             await job.run()
     if held:
         raise ValueError(f"matrix admissions held; see {root}/admissions.jsonl")
+
+
+def planned_trials(doc, arm, trials):
+    counts = Counter()
+    planned = []
+    for trial in trials:
+        t = trial.task.path.name
+        counts[t] += 1
+        planned.append((trial, (arm, t, counts[t])))
+    if {key for _, key in planned} != {tuple(c) for c in doc["cells"] if c[0] == arm}:
+        raise ValueError(f"{arm}: effective Harbor plan differs from index")
+    return planned

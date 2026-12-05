@@ -5,6 +5,7 @@ from __future__ import annotations
 import fnmatch
 import hashlib
 import json
+import os
 import shutil
 import stat
 import subprocess
@@ -28,7 +29,7 @@ from razorback.spec.schema import (
 Id = Annotated[str, Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]*$")]
 Sha = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
 FORMAT = "rk.matrix/v1"
-EXECUTOR = "0.6.6"
+EXECUTOR = "0.28.0"
 LINTER = "0.28.0"
 
 
@@ -63,6 +64,7 @@ class Selection(Strict):
 
 
 class Comparison(Strict):
+    executor: Literal["0.28.0"] = EXECUTOR
     version: Literal[1]
     study: Id
     setting: Id
@@ -184,41 +186,83 @@ def tree_hash(root):
 
 def variant_pin(root, image):
     digest = tree_hash(root)
-    from harbor.models.task.config import TaskConfig
 
     config = tomllib.loads((root / "task.toml").read_text())
     if config.get("schema_version") not in {"1.2", "1.4"}:
         raise ValueError(f"{root}: unknown schema {config.get('schema_version')!r}")
-    try:
-        TaskConfig.model_validate(config, extra="forbid")
-    except ValueError as exc:
-        raise ValueError(f"executor {EXECUTOR} does not support {root}: {exc}") from exc
-    if config.get("environment", {}).get("docker_image") != image:
-        raise ValueError(f"{root}: image digest differs from registered arm")
+    env = config.get("environment")
+    if not isinstance(env, dict) or env.get("docker_image") != image:
+        raise ValueError(f"{root}: environment.docker_image differs from registered arm")
     if any((root / "environment").glob("*compose*.y*ml")) or config.get("steps"):
         raise ValueError(f"{root}: matrix v1 requires single-step, single-image tasks")
     return {"digest": digest, "prompt": sha((root / "instruction.md").read_bytes())}
 
 
-def lint_tasks(paths):
-    """Keep the 0.28 schema/linter out of the legacy executor's import graph."""
-    result = subprocess.run(
-        [
+def executor_call(action, payload):
+    interpreter = os.environ.get("RK_MATRIX_PYTHON")
+    cmd = (
+        [interpreter]
+        if interpreter
+        else [
             "uv",
             "run",
+            "--offline",
             "--isolated",
             "--no-project",
+            "--python",
+            "3.12",
             "--with",
-            f"harbor=={LINTER}",
+            f"harbor=={EXECUTOR}",
             "python",
-            str(Path(__file__).with_name("matrix_harbor_check.py")),
-        ],
-        input=json.dumps([str(p) for p in paths]),
-        text=True,
-        capture_output=True,
+        ]
     )
-    if result.returncode:
-        raise ValueError("Harbor schema/lint: " + result.stderr.strip())
+    worker = Path(__file__).with_name("matrix_harbor_check.py")
+    try:
+        result = subprocess.run(
+            [*cmd, "-I", str(worker), action],
+            input=json.dumps(payload),
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+    except (OSError, subprocess.CalledProcessError) as exc:
+        raise ValueError(
+            f"executor {EXECUTOR} ({action}): {getattr(exc, 'stderr', None) or exc}"
+        ) from exc
+    return json.loads(result.stdout)
+
+
+def execute(doc, children, runs_dir=None, host_policy=None):
+    from razorback.translate import _build_agent_config, _environment_config
+
+    root = (runs_dir or Path.cwd()).resolve() / doc["parent"]["study"] / doc["digest"]
+    jobs = {}
+    for arm, spec in children.items():
+        agent, _ = _build_agent_config(spec, project_root=Path.cwd(), home=None)
+        jobs[arm] = dict(
+            job_name=arm,
+            jobs_dir=str(root),
+            n_samples=spec.trials,
+            n_concurrent_trials=1,
+            retry={"max_retries": 0},
+            agents=[agent.model_dump(mode="json", exclude_unset=True)],
+            environment=_environment_config(agent, root / arm).model_dump(
+                mode="json", exclude_unset=True
+            ),
+            tasks=[
+                {"path": str(spec.benchmark.tasks_root / t)}
+                for t in spec.benchmark.tasks
+            ],
+        )
+    return executor_call(
+        "run" if runs_dir is not None else "explain",
+        dict(
+            doc=doc,
+            jobs=jobs,
+            root=str(root),
+            host=str(host_policy) if host_policy else None,
+        ),
+    )
 
 
 def freeze(data, base, selector, output):
@@ -240,19 +284,24 @@ def freeze(data, base, selector, output):
         raise ValueError("output bundle cannot be inside an input variant")
     if output.exists():
         raise ValueError(f"refusing to overwrite {output}")
+    selected = list(dict.fromkeys((a, t) for a, t, _ in cells))
+    parent["executor"] = executor_call(
+        "check",
+        {
+            "paths": list(map(str, sources.values())),
+            "lint": [str(sources[k]) for k in selected],
+        },
+    )
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=output.parent) as staging:
         root = Path(staging) / "bundle"
         root.mkdir()
         children = {}
-        staged = []
-        for a, t in dict.fromkeys((a, t) for a, t, _ in cells):
+        for a, t in selected:
             dest = root / "variants" / a / t
             shutil.copytree(sources[a, t], dest, symlinks=True)
             if tree_hash(dest) != parent["arms"][a]["variants"][t]["digest"]:
                 raise ValueError("variant digest changed during freeze")
-            staged.append(dest)
-        lint_tasks(staged)
         for a in dict.fromkeys(a for a, _, _ in cells):
             child = child_bytes(parent, cells, a)
             path = f"children/{a}.frozen.yaml"
@@ -262,7 +311,7 @@ def freeze(data, base, selector, output):
         (root / "registration").write_bytes(registration)
         index = dict(
             format=FORMAT,
-            executor=EXECUTOR,
+            executor=parent["executor"],
             linter=LINTER,
             parent=parent,
             parent_hash=sha(stable(parent)),
@@ -288,7 +337,7 @@ def child_bytes(parent, cells, a):
         benchmark=dict(kind="harbor-local", tasks_root=f"variants/{a}", tasks=tasks),
         trials=parent["attempts"],
         provenance={
-            "harbor_version": EXECUTOR,
+            "harbor_version": parent["executor"]["version"],
             "image_digest": parent["arms"][a]["image"],
             "matrix_parent": sha(stable(parent)),
         },
@@ -308,17 +357,19 @@ def verified_children(path):
     parent = index["parent"]
     if sha(stable(payload)) != digest or sha(stable(parent)) != index["parent_hash"]:
         raise ValueError("matrix or parent digest mismatch")
-    if (index["format"], index["executor"], index["linter"]) != (
-        FORMAT,
-        EXECUTOR,
-        LINTER,
-    ):
-        raise ValueError("unknown matrix format or Harbor version")
+    if (index["format"], index["linter"]) != (FORMAT, LINTER):
+        raise ValueError("unknown matrix format or Harbor linter version")
+    executor = index["executor"]
+    if not isinstance(executor, dict) or executor.get("version") != EXECUTOR:
+        raise ValueError(f"executor.version: require Harbor {EXECUTOR}")
+    if parent["executor"] != executor:
+        raise ValueError("executor identity differs from registered parent")
     if sha((root / "registration").read_bytes()) != parent["registration"]["sha256"]:
         raise ValueError("registration digest mismatch")
     # Re-derive the selected cells and child contents rather than trusting a list
     # merely because the caller recalculated its checksum.
     declaration = json.loads(stable(parent))
+    declaration["executor"] = executor["version"]
     for arm in declaration["arms"].values():
         for t, v in arm["variants"].items():
             v.pop("digest")
