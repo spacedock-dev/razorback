@@ -33,6 +33,10 @@ gates:
                 id: briefing:0zwz5n9d3q1qe2x8j09sb9r7:ideation:attempt-1:revision-1
                 digest: sha256:014ec54900b7fc3867a7fbdc8830b0dcb51a5145ddc110d4f51928f7815e5c72
                 room-ref: '@review/ideation/briefing-1'
+              withdrawal:
+                by: agent:first-officer
+                at: "2026-12-05T00:43:08.350546426Z"
+                reason: 'report-incomplete: acceptance criteria merged with the test plan; AC scan binds nothing'
 started: 2026-12-05T00:40:47Z
 ---
 # rk runs aggregate and diff over Harbor run dirs (BrickBench arms)
