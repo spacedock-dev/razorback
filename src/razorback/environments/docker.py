@@ -39,63 +39,20 @@ class ProxySeparatedDockerEnvironment(DockerEnvironment):
             env["HARBOR_CONTAINER_NAME"] = self._windows_container_name
         return env
 
-    async def _run_docker_compose_command(
-        self, command: list[str], check: bool = True, timeout_sec: int | None = None
-    ) -> ExecResult:
-        """Run docker compose with build-time proxy variables removed."""
-        full_command = [
-            "docker",
-            "compose",
-            "--project-name",
-            _sanitize_docker_compose_project_name(self.session_id),
-            "--project-directory",
-            str(self.environment_dir.resolve().absolute()),
-        ]
-        for path in self._docker_compose_paths:
-            full_command.extend(["-f", str(path.resolve().absolute())])
-        full_command.extend(command)
+    def _compose_env_vars(self, include_os_env: bool = True) -> dict[str, str]:
+        """Harbor >=0.28 hook: Harbor's compose environment minus build-time proxy variables.
 
-        process = await asyncio.create_subprocess_exec(
-            *full_command,
-            env=self._compose_subprocess_env(command),
-            stdin=asyncio.subprocess.DEVNULL,
-            stdout=asyncio.subprocess.PIPE,
-            stderr=asyncio.subprocess.STDOUT,
-        )
-
-        try:
-            if timeout_sec:
-                stdout_bytes, stderr_bytes = await asyncio.wait_for(
-                    process.communicate(), timeout=timeout_sec
-                )
-            else:
-                stdout_bytes, stderr_bytes = await process.communicate()
-        except asyncio.TimeoutError:
-            process.terminate()
-            try:
-                stdout_bytes, stderr_bytes = await asyncio.wait_for(
-                    process.communicate(), timeout=5
-                )
-            except asyncio.TimeoutError:
-                process.kill()
-                stdout_bytes, stderr_bytes = await process.communicate()
-            raise RuntimeError(f"Command timed out after {timeout_sec} seconds")
-
-        stdout = stdout_bytes.decode(errors="replace") if stdout_bytes else None
-        stderr = stderr_bytes.decode(errors="replace") if stderr_bytes else None
-        result = ExecResult(
-            stdout=stdout,
-            stderr=stderr,
-            return_code=process.returncode or 0,
-        )
-
-        if check and result.return_code != 0:
-            raise RuntimeError(
-                f"Docker compose command failed for environment {self.environment_name}. "
-                f"Command: {' '.join(full_command)}. "
-                f"Return code: {result.return_code}. "
-                f"Stdout: {result.stdout}. "
-                f"Stderr: {result.stderr}. "
-            )
-
-        return result
+        Harbor's own compose exec is reused unchanged (it streams output via ``on_output`` and feeds
+        ``stdin_data``); re-implementing the exec here broke on Harbor 0.28's signature.
+        """
+        env = super()._compose_env_vars(include_os_env)
+        if self._compose_task_env:
+            env.update(self._compose_task_env)
+        if self._persistent_env:
+            env.update(self._persistent_env)
+        if self._compose_command_may_build_or_pull(["build"]):
+            for key in _BUILD_PROXY_ENV_KEYS:
+                env.pop(key, None)
+        if self._windows_container_name:
+            env["HARBOR_CONTAINER_NAME"] = self._windows_container_name
+        return env
