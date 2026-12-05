@@ -25,6 +25,14 @@ gates:
               application:
                 target-stage: ideation
                 state: consumed
+        - id: gate:fw41c4dq01b02vb5fcts808z:ideation
+          stage: ideation
+          attempts:
+            - id: gate-attempt:fw41c4dq01b02vb5fcts808z-ideation-1
+              briefing:
+                id: briefing:fw41c4dq01b02vb5fcts808z:ideation:attempt-1:revision-1
+                digest: sha256:61d5f0f25a6556b0ff95ecff0572adaddad37354cc082c54b2e88d14012619ac
+                room-ref: '@review/ideation/briefing-1'
 started: 2026-12-05T00:40:42Z
 ---
 # rk run: host admission and stop lines from structured trial data (pilot chain inheritance)

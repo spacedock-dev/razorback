@@ -1,0 +1,15 @@
+{
+  "type": "Briefing",
+  "version": "1",
+  "id": "briefing:fw41c4dq01b02vb5fcts808z:ideation:attempt-1:revision-1",
+  "question": "Approve the ideation design for host admission and stop lines and dispatch implementation?",
+  "artifacts": [
+    {
+      "id": "artifact:fw41c4dq01b02vb5fcts808z:ideation:attempt-1:revision-1:item-1",
+      "uri": "git-root://state/12ea8744db048fe822d40836f6e58c8ffc696cd1/rk-host-admission-stops.md",
+      "rev": "sha256:e212b11b29a1c21eef25844e8e472c3d110dd6a2918ba4c6c213711327f88301",
+      "mediaType": "text/markdown",
+      "summary": "Confined to host-wide booking and evidence/hold semantics: shared slots across jobs and studies incl. external occupancy; disk/load/health checks refuse without consuming reservations; zero-response stop only on two consecutive distinct proven zero-response trials per arm/route; effort and reasoning tokens with independent provenance (unknown = review, never a mismatch); holds leave running work alone and explain scope."
+    }
+  ]
+}
