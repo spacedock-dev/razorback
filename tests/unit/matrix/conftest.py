@@ -70,3 +70,11 @@ user = "1000"
     path = tmp_path / "study.yaml"
     path.write_text(yaml.safe_dump(data, sort_keys=False))
     return path, data
+
+
+@pytest.fixture(autouse=True)
+def _ample_host_disk(monkeypatch):
+    """Tests must not read the real host disk: the 5 GiB floor would hold every admission on a small VM."""
+    from types import SimpleNamespace
+    import razorback.spec.matrix_host as mh
+    monkeypatch.setattr(mh.shutil, "disk_usage", lambda p: SimpleNamespace(free=20 * 2**30, total=40 * 2**30, used=20 * 2**30))

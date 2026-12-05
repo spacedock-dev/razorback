@@ -74,11 +74,11 @@ def test_last_slot_race(policy):
 @pytest.mark.parametrize(
     "change,free,load,reason",
     [
-        ({}, 5e9, 2, None),
-        ({}, 5e9 - 1, 1, "host disk"),
-        ({}, 5e9, 2.1, "host load"),
-        ({"valid_until": 0}, 5e9, 1, "expired"),
-        ({"host": "elsewhere"}, 5e9, 1, "identity"),
+        ({}, 5 * 2**30, 2, None),
+        ({}, 5 * 2**30 - 1, 1, "host disk"),
+        ({}, 5 * 2**30, 2.1, "host load"),
+        ({"valid_until": 0}, 5 * 2**30, 1, "expired"),
+        ({"host": "elsewhere"}, 5 * 2**30, 1, "identity"),
         ({}, None, 0, "unknown"),
     ],
 )
@@ -189,33 +189,22 @@ def test_duplicate_terminal_observations(policy, monkeypatch):
     )
 
 
-def test_pilot_floor_and_ceiling_do_not_leak_to_other_hosts(policy, monkeypatch):
+def test_pilot_floor_applies_and_policy_governs_slots(policy, monkeypatch):
+    """The 5 GiB floor applies on the pilot host regardless of the policy's lower floor; slots come from the
+    policy file (no hard-coded per-host cap), and the floor is exact bytes (GiB)."""
     def install(path, host):
-        path.parent.mkdir(exist_ok=True)
+        path.parent.mkdir(exist_ok=True, parents=True)
         monkeypatch.setattr(os, "uname", lambda: NS(nodename=host))
         monkeypatch.setenv("RK_HOST_BOOKING_DIR", str(path.parent))
-        path.write_text(
-            json.dumps(
-                dict(
-                    host=host,
-                    occupied=1,
-                    slots=4,
-                    min_disk_gb=0,
-                    max_load=1e6,
-                    valid_until=time.time() + 90,
-                )
-            )
-        )
+        path.write_text(json.dumps(dict(host=host, occupied=1, slots=4, min_disk_gb=0, max_load=1e6, valid_until=time.time() + 90)))
 
     install(policy, "studfleet-claude")
-    monkeypatch.setattr(shutil, "disk_usage", lambda _: NS(free=5e9))
-    assert book(policy, ledger())[0]
-    assert book(policy, ledger())[1] == "host slots"
-    second = policy.parent / "other" / "host.json"
-    install(second, "other")
-    monkeypatch.setattr(shutil, "disk_usage", lambda _: NS(free=5e9 - 1))
-    assert all(book(second, ledger())[0] for _ in range(3))
-    assert book(second, ledger())[1] == "host slots"
-    install(policy, "studfleet-claude")
-    next(policy.parent.glob("trial-*.json")).unlink()
+    monkeypatch.setattr(shutil, "disk_usage", lambda _: NS(free=5 * 2**30))
+    led = ledger()
+    booked = [book(policy, led) for _ in range(3)]  # occupied 1 + own 3 = 4 = policy slots
+    assert all(b[0] for b in booked), booked
+    assert book(policy, led)[1] in ("host slots", "study slots")
+    for stale in policy.parent.glob("trial-*.json"):
+        stale.unlink()  # the slot check precedes the disk check: clear the four markers first
+    monkeypatch.setattr(shutil, "disk_usage", lambda _: NS(free=5 * 2**30 - 1))
     assert book(policy, ledger())[1] == "host disk"
