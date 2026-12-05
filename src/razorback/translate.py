@@ -157,6 +157,24 @@ def spec_to_job_config(
     raise SpecError(f"unsupported benchmark block: {type(spec.benchmark).__name__}")
 
 
+
+def _to_toml(value: dict, *, prefix: str = "") -> str:
+    """Minimal TOML writer for a native Codex config (tables, strings, bools, ints); Harbor 0.28 parses it as TOML."""
+    out: list[str] = []
+    scalars = {k: v for k, v in value.items() if not isinstance(v, dict)}
+    tables = {k: v for k, v in value.items() if isinstance(v, dict)}
+    def fmt(v: Any) -> str:
+        if isinstance(v, bool): return "true" if v else "false"
+        if isinstance(v, int): return str(v)
+        return json.dumps(str(v))
+    for k, v in scalars.items():
+        out.append(f"{k} = {fmt(v)}")
+    for k, v in tables.items():
+        name = f"{prefix}.{k}" if prefix else k
+        out.append(f"\n[{name}]\n" + _to_toml(v, prefix=name))
+    return "\n".join(out).lstrip("\n") + "\n"
+
+
 def _build_agent_config(
     spec: Spec,
     *,
