@@ -41,10 +41,13 @@ def book_trial(path, runs_dir, ledger, arm, route, identity):
             # The host policy file governs (CL sets slots per host); no host-specific cap is baked into code.
             host = Host(
                 slots=p.slots,
-                occupied=p.occupied + managed - ledger.running,
+                # markers still present in the shared directory minus this ledger's own running trials
+                # (a marker is unlinked once its receipt is durable, so never below zero)
+                occupied=p.occupied + max(0, managed - ledger.running),
                 min_disk_gb=max(p.min_disk_gb, 5),
                 max_load=p.max_load,
-                disk_gb=shutil.disk_usage(runs_dir).free / 1e9,
+                # GiB, not GB: the floor is min_disk_gb GiB in exact bytes (5 GiB = 5,368,709,120 B), not 5e9.
+                disk_gb=shutil.disk_usage(runs_dir).free / 2**30,
                 load=os.getloadavg()[0],
             )
             if p.valid_until <= time.time():
