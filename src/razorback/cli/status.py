@@ -60,9 +60,7 @@ def status(run_dir: Path = typer.Argument(..., exists=True, file_okay=False), js
             if line.strip():
                 d = json.loads(line); decisions.append({k: d.get(k) for k in ("arm", "task", "attempt", "decision", "reason")})
     trials = []
-    for t in sorted(run_dir.glob("*/*/*/model-*__*")):
-        if not t.is_dir():
-            continue
+    for t in sorted(p for p in run_dir.rglob("model-*__*") if p.is_dir()):
         row = {"trial": t.name, **_trial_state(t)}
         if row["state"] == "running":
             row["live"] = _live_progress(t.name)
