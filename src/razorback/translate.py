@@ -3,6 +3,7 @@
 
 from pathlib import Path
 from typing import Any, Literal
+import json
 
 from harbor.models.agent.name import AgentName
 from harbor.models.job.config import JobConfig, RetryConfig
@@ -174,6 +175,9 @@ def _build_agent_config(
             kwargs["reasoning_effort"] = spec.agent.reasoning_effort
         if spec.agent.reasoning_summary is not None:
             kwargs["reasoning_summary"] = spec.agent.reasoning_summary
+        if getattr(spec.agent, "config", None):
+            # Harbor 0.28 accepts a native Codex config object (base_url, wire_api, supports_websockets).
+            kwargs["config"] = json.dumps(spec.agent.config)
         agent_cfg = AgentConfig(
             import_path=RAZORBACK_CODEX_IMPORT_PATH,
             model_name=spec.agent.model,

@@ -4,6 +4,7 @@
 from pathlib import Path
 from typing import Literal, Type
 
+from typing import Any
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from razorback.errors import RazorbackError
@@ -46,6 +47,8 @@ class CodexAgentConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
     model: str = Field(default="gpt-5.5", min_length=1)
     sampling: _SamplingKwargs = Field(default_factory=_SamplingKwargs)
+    # Native Codex config (inline object) carried through to Harbor's Codex agent (route: base_url, wire_api).
+    config: dict[str, Any] | None = None
     reasoning_effort: str | None = None
     reasoning_summary: str | None = None
     override_timeout_sec: float | None = Field(default=None, gt=0)
