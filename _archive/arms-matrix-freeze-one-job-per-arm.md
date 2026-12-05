@@ -1,6 +1,6 @@
 ---
 title: "Arms: rk freeze expands arms into one Harbor job per arm (matrix and named subsets); first consumer BrickBench"
-status: validation
+status: done
 source: "CL/Deputy 2026-12-04: Harbor spike owner as RK FO for BrickBench-facing work; manager terms (agent-message 20a96d35); decision authoring-release-and-run-path.md @ Studfleet 5ce83a49"
 id: k6c93h8a4wy6zm6q93sc2gz7
 gates:
@@ -80,9 +80,14 @@ gates:
                 reason: 'CL in chat: ''approve both'' (validation gates, cycle 2, fresh re-reviews PASSED)'
               application:
                 target-stage: done
-                state: pending
+                state: consumed
 started: 2026-12-04T21:33:44Z
 worktree: /home/exedev/razorback-refit/.worktrees/spacedock-ensign-arms-matrix-freeze-one-job-per-arm
+mod-block:
+verdict: PASSED
+completed: 2026-12-05T00:32:35Z
+pr: "local-merge 67ec80d (CL 2026-12-05: merge locally, no PR)"
+archived: 2026-12-05T00:40:24Z
 ---
 # Arms: rk freeze expands arms into one Harbor job per arm (matrix and named subsets)
 
