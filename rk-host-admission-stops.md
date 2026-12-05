@@ -1,6 +1,6 @@
 ---
 title: "rk run: host admission and stop lines from structured trial data (pilot chain inheritance)"
-status: validation
+status: implementation
 source: "CL/Deputy 2026-12-04: Harbor spike owner as RK FO for BrickBench-facing work; manager terms (agent-message 20a96d35); decision authoring-release-and-run-path.md @ Studfleet 5ce83a49"
 id: fw41c4dq01b02vb5fcts808z
 gates:
@@ -120,3 +120,6 @@ Publication note: state commit is local; batch-mode push to `origin spacedock-st
 ### Summary
 
 The operator provisions one booking root for every launcher on a host; ambiguous reservations survive crashes for manual reconciliation. The study ledger and receipt aggregator are reused, with no scheduler, retry or scoring changes (7 files, 638 changed lines versus 295–555 estimated, inside the 30% tolerance). Split-root state is committed locally; this worker has no authenticated SSH access to origin.
+
+### Feedback Cycles
+- Cycle 1: validation REJECTED (AC-3: a completed native Codex web search is treated as proof of no response; two such receipts suppress the next submission) — correction dispatched to implementation.
