@@ -1,4 +1,5 @@
 import json
+import os
 from copy import deepcopy
 
 import pytest
@@ -23,9 +24,9 @@ def test_study_and_host_limits():
     assert "host slots" in ledger.admit(
         "v0", "r", host.model_copy(update={"occupied": 1})
     )
-    ledger.finish("alpha", "r", {}, {}, cost=None)
+    ledger.finish("alpha", "r", {}, {}, cost=None, receipt_id="first")
     assert ledger.admit("v0", "r", host) is None
-    ledger.finish("v0", "r", {}, {}, cost=1)
+    ledger.finish("v0", "r", {}, {}, cost=1, receipt_id="second")
     assert "trial" in ledger.admit("alpha", "r", host)
     for changes, reason in [({"slots": 1}, "study slots"), ({"max_usd": 1}, "spend")]:
         ledger = Ledger(p.model_copy(update=changes))
@@ -39,7 +40,8 @@ def test_stops_are_scoped():
 
     def event(arm, route, **obs):
         assert ledger.admit(arm, route, host) is None
-        ledger.finish(arm, route, {"effort": "high"}, obs, cost=1)
+        obs.setdefault("reasoning_output_tokens", 0)
+        ledger.finish(arm, route, {"effort": "high"}, obs, cost=1, receipt_id=str(ledger.admitted))
 
     for arm in ("a", "b"):
         event(arm, "r", responses=0, effort="high")
@@ -122,9 +124,11 @@ def run_pilot(declaration, monkeypatch, tmp_path):
 
     path, data = declaration
     host = tmp_path / "host.json"
+    monkeypatch.setenv("RK_HOST_BOOKING_DIR", str(tmp_path))
     host.write_text(
         json.dumps(
             dict(
+                host=os.uname().nodename,
                 slots=2,
                 occupied=1,
                 min_disk_gb=0,

@@ -23,6 +23,7 @@ async def submit(_, cfg):
         assert cfg.agent.env["OPENAI_BASE_URL"] == "https://proxy.example.invalid/v1"
         sessions = trial / "agent/sessions"
         sessions.mkdir(parents=True)
+        (sessions.parent / "trajectory.json").write_text(json.dumps({"final_metrics": {"extra": {"reasoning_output_tokens": 0}}}))
         events = [
             ("session_meta", dict(model_provider="openai")),
             ("turn_context", dict(model="m", effort="low")),
