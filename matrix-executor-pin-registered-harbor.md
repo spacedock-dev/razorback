@@ -113,3 +113,16 @@ The state commit is local: push to origin failed with SSH public-key authenticat
 
 ### Summary
 Matrix freeze, explain and run use isolated Harbor 0.28.0, identified by distribution version and a relocation-independent digest of the package and launcher. Testing moved existing queue scenarios into a subprocess fixture rather than mocking the executor; production diff is +231/-98 lines, tests +226/-83, larger than estimated with AC unchanged. State is committed locally; the origin is unavailable from this worker (SSH public-key authentication denied).
+
+## Stage Report: validation
+
+- DONE: Independent validation from clean candidate `9d54b51`; reproduce each AC’s Verified by clause.
+  `validation/matrix-executor-pin-registered-harbor.md` records matching default/explicit and relocated identities, two separate-verifier arm plans, one admitted recording-queue submit, four exit-10 refusals, and 40 legacy tests with the executor disabled.
+- FAILED: Freeze the supplied stand-in with `--subset first`, then explain its frozen index.
+  Preview selects one cell. Freeze exits 10 on `model-051` image mismatch; no index, executor identity, jobs, submissions, or containers. Explain exits 2. No pilot data modified.
+- DONE: Record PASS/FAIL per AC, commands, friction, findings and gate recommendation; leave candidate unchanged.
+  Detailed report distinguishes passing controls from the failed operator proof and notes five full-suite failures, including the two known base failures.
+
+### Summary
+
+REJECTED for operator acceptance. Hold the candidate unchanged and route the stand-in snapshot mismatch to its owner; do not relax registration. State is local: origin rejects SSH public-key authentication.
