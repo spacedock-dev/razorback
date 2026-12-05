@@ -52,6 +52,17 @@ gates:
                 id: briefing:32enbkc4qvssn9gpx9z7ftg4:validation:attempt-1:revision-1
                 digest: sha256:c10d7874c9ad67a5b8564efb450280404640f0ee97bb4557721ba2581ec0f984
                 room-ref: '@review/validation/briefing-1'
+              resolution:
+                type: Resolution
+                id: resolution:spacedock:32enbkc4qvssn9gpx9z7ftg4:validation:1
+                briefing: briefing:32enbkc4qvssn9gpx9z7ftg4:validation:attempt-1:revision-1
+                by: person:captain
+                at: "2026-12-05T01:52:19.268488091Z"
+                decision: approve
+                reason: 'CL in chat: ''approve'' (executor pin; explain-credentials friction filed as follow-up)'
+              application:
+                target-stage: done
+                state: pending
 started: 2026-12-05T01:20:23Z
 worktree: /home/exedev/razorback-refit/.worktrees/spacedock-ensign-matrix-executor-pin-registered-harbor
 ---
