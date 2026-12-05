@@ -2,7 +2,6 @@
 # ABOUTME: Builds RazorbackClaudeCode (a ClaudeCode subclass) so the inner agent
 # ABOUTME: emits cost_usd + claude-output.jsonl via PKG-26's surface.
 
-import shlex
 from pathlib import Path
 from typing import Any
 
@@ -53,12 +52,8 @@ class RazorbackClaudeCode(ClaudeCode):
         self._sub_agent = sub_agent
 
         kwargs.setdefault("allowed_tools", ",".join(self._tools_allowed))
-        # Harbor's build_cli_flags emits CLI flag values UNQUOTED. The razorback
-        # block list contains shell-active parens (e.g. `Bash(curl *)`); pre-
-        # shell-quote the whole CSV so the rendered command parses correctly.
-        kwargs.setdefault(
-            "disallowed_tools", shlex.quote(",".join(DISALLOWED_TOOLS))
-        )
+        # Harbor quotes option values when rendering the CLI.
+        kwargs.setdefault("disallowed_tools", ",".join(DISALLOWED_TOOLS))
 
         super().__init__(
             logs_dir=logs_dir,
@@ -171,10 +166,9 @@ class RazorbackClaudeCode(ClaudeCode):
                     )
 
 
-_CLAUDE_SUPPORTED_KWARGS = {
-    descriptor.kwarg
-    for descriptor in [*ClaudeCode.CLI_FLAGS, *getattr(ClaudeCode, "ENV_VARS", [])]
-} | {"skills_dir", "tools_allowed", "tools_denied"}
+_CLAUDE_SUPPORTED_KWARGS = set(ClaudeCode.options_model.model_fields) | {
+    "skills_dir", "tools_allowed", "tools_denied"
+}
 
 
 def build_inner_agent(

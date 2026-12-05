@@ -155,8 +155,11 @@ def test_terminal_provenance(tmp_path, efforts, tokens, expected, required):
         assert study.admit("a", "other", host) is None
 
 
-def test_duplicate_terminal_observations(policy):
-    policy.write_text(json.dumps(dict(json.loads(policy.read_text()), slots=4)))
+def test_duplicate_terminal_observations(policy, monkeypatch):
+    # The host-booking cherry-pick (5d6387b) removes the pilot-specific two-slot clamp.
+    host = "terminal-replay-test"
+    monkeypatch.setattr(os, "uname", lambda: NS(nodename=host))
+    policy.write_text(json.dumps(dict(json.loads(policy.read_text()), host=host, slots=4)))
     study = ledger()
     delayed, _ = book(policy, study)
 

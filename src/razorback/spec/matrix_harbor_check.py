@@ -1,4 +1,4 @@
-"""Isolated matrix worker. No Harbor imports from the rk environment."""
+"""Matrix worker launched with rk’s interpreter and its pinned Harbor."""
 
 import asyncio
 import hashlib

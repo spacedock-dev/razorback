@@ -25,10 +25,6 @@ from razorback.agents.public_lookup_guard import (
 from razorback.agents.spacedock_solver import SpacedockSolverAgentError
 
 
-def _descriptor_kwargs(descriptors):
-    return {descriptor.kwarg for descriptor in descriptors}
-
-
 def _appended_codex_config_toml(command: str) -> str:
     marker = 'cat >>"$CODEX_HOME/config.toml" <<TOML\n'
     return command.split(marker, 1)[1].rsplit("\nTOML", 1)[0]
@@ -53,18 +49,12 @@ def _spacedock_plugin_fixture(tmp_path):
     return plugin
 
 
-def test_harbor_installed_agent_descriptor_shapes_are_available():
-    assert {"reasoning_effort", "reasoning_summary"} <= _descriptor_kwargs(
-        Codex.CLI_FLAGS
-    )
+def test_harbor_installed_agent_options_are_available():
+    assert {"reasoning_effort", "reasoning_summary"} <= Codex.options_model.model_fields.keys()
     assert {
-        "max_turns",
-        "reasoning_effort",
-        "append_system_prompt",
-        "allowed_tools",
-        "disallowed_tools",
-    } <= _descriptor_kwargs(ClaudeCode.CLI_FLAGS)
-    assert "max_thinking_tokens" in _descriptor_kwargs(ClaudeCode.ENV_VARS)
+        "max_turns", "reasoning_effort", "append_system_prompt", "allowed_tools",
+        "disallowed_tools", "max_thinking_tokens",
+    } <= ClaudeCode.options_model.model_fields.keys()
 
 
 def test_claude_runtime_helper_import_path_remains_loadable():
@@ -84,9 +74,8 @@ def test_codex_constructs_inner_agent_with_supported_kwargs(tmp_path):
     assert isinstance(inner, Codex)
     assert inner.model_name == "gpt-5.1-codex"
     assert getattr(inner, "_extra_env", {}) == {"OPENAI_API_KEY": "sk-fake"}
-    flag_kwargs = getattr(inner, "_flag_kwargs", {})
-    assert flag_kwargs["reasoning_effort"] == "high"
-    assert flag_kwargs["reasoning_summary"] == "auto"
+    assert inner.options.reasoning_effort == "high"
+    assert inner.options.reasoning_summary == "auto"
     assert '-c \'web_search="disabled"\'' in inner.build_cli_flags()
     assert "--dangerously-bypass-hook-trust" in inner.build_cli_flags()
 
@@ -187,7 +176,7 @@ async def test_codex_install_phase_clears_proxy_env_while_delegating(
     assert exec_env["HTTP_PROXY"] == ""
     assert exec_env["HTTPS_PROXY"] == ""
     assert exec_env["X"] == "1"
-    assert exec_env["OPENAI_API_KEY"] == "sk-fake"
+    assert "OPENAI_API_KEY" not in exec_env  # Install commands do not need solver credentials.
 
 
 @pytest.mark.asyncio
@@ -554,12 +543,11 @@ def test_claude_constructs_inner_agent_as_runtime_helper_subclass(tmp_path):
     # contract still holds.
     assert isinstance(inner, ClaudeCode)
     assert getattr(inner, "_extra_env", {}) == {"ANTHROPIC_API_KEY": "sk-fake"}
-    flag_kwargs = getattr(inner, "_flag_kwargs", {})
-    assert flag_kwargs["max_turns"] == 200
-    assert flag_kwargs["reasoning_effort"] == "medium"
-    assert flag_kwargs["allowed_tools"] == "Read,Write"
-    assert flag_kwargs["disallowed_tools"] == "Bash(rm*)"
-    assert flag_kwargs["append_system_prompt"] == "You are the first officer."
+    assert inner.options.max_turns == 200
+    assert inner.options.reasoning_effort == "medium"
+    assert inner.options.allowed_tools == "Read,Write"
+    assert inner.options.disallowed_tools == "Bash(rm*)"
+    assert inner.options.append_system_prompt == "You are the first officer."
 
 
 def test_claude_runtime_helper_publishes_audit_sentinel(tmp_path, monkeypatch):
@@ -588,7 +576,7 @@ def test_claude_runtime_helper_publishes_audit_sentinel(tmp_path, monkeypatch):
 def test_claude_passes_tools_denied_through_to_harbor_kwargs(tmp_path):
     """v4-pkg9 owns the PreToolUse hook plumbing; Phase 3 just passes the kwarg through.
 
-    Harbor's ClaudeCode stashes CLI flag kwargs in `_flag_kwargs`. The adapter
+    Harbor's ClaudeCode validates CLI options on its options model. The adapter
     must map razorback's `tools_denied` field to harbor's `disallowed_tools`.
     """
     inner = claude_adapter.build_inner_agent(
@@ -600,11 +588,8 @@ def test_claude_passes_tools_denied_through_to_harbor_kwargs(tmp_path):
         },
         extra_env={"ANTHROPIC_API_KEY": "x"},
     )
-    flag_kwargs = getattr(inner, "_flag_kwargs", {})
-    assert "disallowed_tools" in flag_kwargs, (
-        f"adapter did not forward tools_denied → disallowed_tools; flag_kwargs={flag_kwargs}"
-    )
-    assert "Bash(pip install datasets*)" in flag_kwargs["disallowed_tools"]
+    assert inner.options.disallowed_tools is not None
+    assert "Bash(pip install datasets*)" in inner.options.disallowed_tools
 
 
 def test_claude_passes_tools_allowed_through(tmp_path):
@@ -614,10 +599,9 @@ def test_claude_passes_tools_allowed_through(tmp_path):
         harbor_agent_kwargs={"max_turns": 200, "tools_allowed": ["Read", "Edit"]},
         extra_env={"ANTHROPIC_API_KEY": "x"},
     )
-    flag_kwargs = getattr(inner, "_flag_kwargs", {})
-    assert "allowed_tools" in flag_kwargs
-    assert "Read" in flag_kwargs["allowed_tools"]
-    assert "Edit" in flag_kwargs["allowed_tools"]
+    assert inner.options.allowed_tools is not None
+    assert "Read" in inner.options.allowed_tools
+    assert "Edit" in inner.options.allowed_tools
 
 
 def test_claude_rejects_unknown_active_harbor_kwargs(tmp_path):

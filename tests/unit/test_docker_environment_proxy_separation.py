@@ -21,7 +21,7 @@ def test_proxy_exempt_hosts_include_external_package_registries() -> None:
 class _Process:
     returncode = 0
 
-    async def communicate(self):
+    async def communicate(self, input=None):
         return b"ok", b""
 
 
@@ -98,7 +98,7 @@ async def test_runtime_exec_keeps_proxy_block_env(tmp_path: Path) -> None:
     env = _environment(tmp_path)
     captured: list[str] = []
 
-    async def fake_run(command, check=True, timeout_sec=None):
+    async def fake_run(command, check=True, timeout_sec=None, *, on_output=None, stdin_data=None):
         captured.extend(command)
         return ExecResult(stdout="", stderr=None, return_code=0)
 
