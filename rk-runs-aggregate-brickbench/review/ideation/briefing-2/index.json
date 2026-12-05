@@ -1,0 +1,15 @@
+{
+  "type": "Briefing",
+  "version": "1",
+  "id": "briefing:0zwz5n9d3q1qe2x8j09sb9r7:ideation:attempt-2:revision-1",
+  "question": "Approve the ideation design for rk runs aggregate/diff and dispatch implementation?",
+  "artifacts": [
+    {
+      "id": "artifact:0zwz5n9d3q1qe2x8j09sb9r7:ideation:attempt-2:revision-1:item-1",
+      "uri": "git-root://state/0861fbb487648663a364147234a8c81169a12b69/rk-runs-aggregate-brickbench.md",
+      "rev": "sha256:976b8584af48f12245d3f7114fd88001450582f3263e4f191a61065e407332ad",
+      "mediaType": "text/markdown",
+      "summary": "Reporting over the existing reconciliation only: aggregate from the frozen matrix index, arm tables preserving zero/missing/units and independent timeout/artifact states, arm diff without manufactured deltas, Published builds as a data player with zero runnable trials, owner-checked crosswalk with the gallery handoff."
+    }
+  ]
+}

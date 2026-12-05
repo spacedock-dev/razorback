@@ -37,6 +37,11 @@ gates:
                 by: agent:first-officer
                 at: "2026-12-05T00:43:08.350546426Z"
                 reason: 'report-incomplete: acceptance criteria merged with the test plan; AC scan binds nothing'
+            - id: gate-attempt:0zwz5n9d3q1qe2x8j09sb9r7-ideation-2
+              briefing:
+                id: briefing:0zwz5n9d3q1qe2x8j09sb9r7:ideation:attempt-2:revision-1
+                digest: sha256:278bc18ab333f99382bf1d9fc34e9f135c9631b4fd56d7d0a68ae85b7d955a55
+                room-ref: '@review/ideation/briefing-2'
 started: 2026-12-05T00:40:47Z
 ---
 # rk runs aggregate and diff over Harbor run dirs (BrickBench arms)
