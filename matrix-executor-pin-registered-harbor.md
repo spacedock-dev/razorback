@@ -3,6 +3,17 @@ title: "Matrix freeze/run: route through the registered Harbor executor (0.27.0@
 status: backlog
 source: "CL/manager 2026-12-05 (161950da): live blocker found in the offline dry run of plan parent-deepseek-compact-ffi-4-36-model-051-060"
 id: 32enbkc4qvssn9gpx9z7ftg4
+gates:
+    version: 1
+    records:
+        - id: gate:32enbkc4qvssn9gpx9z7ftg4:backlog
+          stage: backlog
+          attempts:
+            - id: gate-attempt:32enbkc4qvssn9gpx9z7ftg4-backlog-1
+              briefing:
+                id: briefing:32enbkc4qvssn9gpx9z7ftg4:backlog:attempt-1:revision-1
+                digest: sha256:e026bc81eb8ee46fbf416550968d358c55a7d124f706f3d8ef452d29d108b646
+                room-ref: '@review/backlog/briefing-1'
 ---
 
 # Matrix executor pin
