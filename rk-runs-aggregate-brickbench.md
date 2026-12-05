@@ -61,13 +61,25 @@ At `67ec80d`, the actual modules are `spec/matrix_receipts.py` (reconciliation) 
 
 Production: `cli/runs.py` (+50–90 lines), new `runs/matrix_report.py` and BrickBench reader (+220–370 total). Tests, synthetic manifests and CLI usage example (+180–320). Estimates ±30%; revisit design if admission, schema of legacy outputs, execution, or Studfleet publication code must change. No paid inference, writes under input roots, or judge work.
 
-## Acceptance criteria and test plan
+## Acceptance criteria
 
-- AC-1 (offline): aggregate reflects the frozen matrix, not directory presence. Verified by: CLI fixture with two arms, two tasks, two attempts, duplicate contributing receipt, wrong-parent receipt and conflicting receipts. Compare sorted keys and outcome counts to hand-authored expectations; reverse input order and expect identical rows.
-- AC-2 (offline): arm table preserves measured zero, missing values, units and independent timeout/artifact states. Verified by: compare all table columns and coverage to literal arithmetic on a small fixture with zero reward, completed, timeout-with-model, infrastructure timeout without model, unparsed and missing; include a known rate and an unpriced model. Hash input trees before/after; verify separate output files and reject output nested under inputs.
-- AC-3 (offline): arm diff exposes asymmetric failures and both sides' resources without manufacturing deltas or crossing attempts. Verified by: assert literal paired rows including missing, conflict and timeout with a saved MPD; reject mismatched parents/models; run existing positional diff tests unchanged.
-- AC-4 (offline): Published supplies matched builds and contributes exactly zero runnable or observed trials. Verified by: small synthetic catalog with explicit test binding, check the production binding against the preregistered literals above, vary model/split/task/digest individually, and compare trial counts before/after adding Published; a missing match remains missing and an invalid digest fails closed.
-- AC-5 (interactive): retained pilot facts and gallery handoff agree with their owners. Verified by: on studfleet-claude or an owner-supplied read-only snapshot, replay `pilot-kit-alpha-*` and `pilot-kit-v0-*` into a fresh destination; reconcile per-attempt rows and totals against ENTRY records, documenting exclusions, unknowns and discrepancies. Have the Studfleet gallery owner check a task/arm/hash/status crosswalk including a timeout with saved output. Record fixture digests and signoff, not private paths or artifacts. No automated gallery or remote-host harness.
+**AC-1 — Aggregate reflects the frozen matrix, not directory presence.** Verified by: (offline) compare the aggregate CLI output to hand-authored matrix expectations in both input orders.
+
+**AC-2 — Arm table preserves measured zero, missing values, units and independent timeout/artifact states.** Verified by: (offline) check table values and coverage against fixture arithmetic and verify input and output isolation.
+
+**AC-3 — Arm diff exposes asymmetric failures and both sides' resources without manufacturing deltas or crossing attempts.** Verified by: (offline) compare paired rows to literal expectations and exercise rejection and positional compatibility cases.
+
+**AC-4 — Published supplies matched builds and contributes exactly zero runnable or observed trials.** Verified by: (offline) compare catalog bindings, matched builds and trial counts with and without Published.
+
+**AC-5 — Retained pilot facts and gallery handoff agree with their owners.** Verified by: (interactive) reconcile retained pilot data with ENTRY records and obtain gallery-owner signoff.
+
+## Test plan
+
+- AC-1 (offline): CLI fixture with two arms, two tasks, two attempts, duplicate contributing receipt, wrong-parent receipt and conflicting receipts. Compare sorted keys and outcome counts to hand-authored expectations; reverse input order and expect identical rows.
+- AC-2 (offline): Compare all table columns and coverage to literal arithmetic on a small fixture with zero reward, completed, timeout-with-model, infrastructure timeout without model, unparsed and missing; include a known rate and an unpriced model. Hash input trees before/after; verify separate output files and reject output nested under inputs.
+- AC-3 (offline): Assert literal paired rows including missing, conflict and timeout with a saved MPD; reject mismatched parents/models; run existing positional diff tests unchanged.
+- AC-4 (offline): Small synthetic catalog with explicit test binding, check the production binding against the preregistered literals above, vary model/split/task/digest individually, and compare trial counts before/after adding Published; a missing match remains missing and an invalid digest fails closed.
+- AC-5 (interactive): On studfleet-claude or an owner-supplied read-only snapshot, replay `pilot-kit-alpha-*` and `pilot-kit-v0-*` into a fresh destination; reconcile per-attempt rows and totals against ENTRY records, documenting exclusions, unknowns and discrepancies. Have the Studfleet gallery owner check a task/arm/hash/status crosswalk including a timeout with saved output. Record fixture digests and signoff, not private paths or artifacts. No automated gallery or remote-host harness.
 
 ## Stage Report: ideation
 
