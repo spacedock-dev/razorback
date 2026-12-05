@@ -33,6 +33,17 @@ gates:
                 id: briefing:32enbkc4qvssn9gpx9z7ftg4:ideation:attempt-1:revision-1
                 digest: sha256:587709f8ff0f3c49da7f2613cd9b4e428a17d5c9978b1f13ef9ecf4261655764
                 room-ref: '@review/ideation/briefing-1'
+              resolution:
+                type: Resolution
+                id: resolution:spacedock:32enbkc4qvssn9gpx9z7ftg4:ideation:1
+                briefing: briefing:32enbkc4qvssn9gpx9z7ftg4:ideation:attempt-1:revision-1
+                by: person:captain
+                at: "2026-12-05T01:31:43.771860961Z"
+                decision: approve
+                reason: 'CL in chat: ''Approve 32e'' (inline ideation design; executor Harbor 0.28.0)'
+              application:
+                target-stage: implementation
+                state: pending
 started: 2026-12-05T01:20:23Z
 ---
 
