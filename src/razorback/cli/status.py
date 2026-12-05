@@ -118,3 +118,96 @@ def status(run_dir: Path = typer.Argument(..., exists=True, file_okay=False), js
     typer.echo(f"  disk: {out['disk_free_gib']} GiB free (floor {FLOOR_GIB}) -> {'ok' if out['disk_ok'] else 'BELOW FLOOR'}")
     for line in out["rk_log_tail"]:
         typer.echo(f"  rk: {line[:160]}")
+
+
+# ---------------------------------------------------------------- watchdog (read-only observation of ONE identified trial)
+# Landing task rk-watchdog-fail-fast-landing (docs/dev rdgnh71e428f1k4bqmxew3m1). Design constraints (manager cd8db19b):
+#  - the target is an explicitly identified trial directory (exact name match); siblings are never consulted, so an ended or
+#    responsive sibling can never produce an early healthy verdict;
+#  - "healthy" requires a provider-produced response_item read from that trial's OWN live session; an absent or unreadable
+#    trial is UNOBSERVABLE and never reported healthy;
+#  - the author container is addressed only by its exact, anchored name (^<trial>__env-main-1$); an ambiguous match (0 or >1 ids)
+#    makes the trial UNOBSERVABLE. The command is observation-only: it never stops, removes or restarts anything.
+#  - trial discovery for the monitor uses declared identity (any task prefix: model-, set-, alt-), each trial must be unique by name.
+
+_AUTHOR_CONTAINER_SUFFIX = "__env-main-1"
+_PROVIDER_ITEM_TYPES = ("function_call", "custom_tool_call", "local_shell_call", "reasoning")
+
+
+def _exact_author_container_ids(trial: str) -> list[str]:
+    """Container ids whose name is exactly the trial's author container (anchored, case-insensitive)."""
+    return _sh(["docker", "ps", "-q", "--filter", f"name=^{trial.lower()}{_AUTHOR_CONTAINER_SUFFIX}$"]).split()
+
+
+def _live_session_provider_items(cid: str) -> int | None:
+    """Count provider-produced response_items in the trial's live session. None when the session cannot be read."""
+    out = _sh(["docker", "exec", cid, "sh", "-c",
+               "cat $(ls /installed-agent/codex-home/sessions/*/*/*/*.jsonl 2>/dev/null | head -1) 2>/dev/null"])
+    if not out.strip():
+        return None
+    n = 0
+    for line in out.splitlines():
+        try:
+            r = json.loads(line)
+        except Exception:
+            continue
+        if r.get("type") != "response_item":
+            continue
+        p = r.get("payload") or {}
+        if p.get("type") in _PROVIDER_ITEM_TYPES or (p.get("type") == "message" and p.get("role") == "assistant"):
+            n += 1
+    return n
+
+
+def _resolve_trial(run_dir: Path, trial: str | None) -> Path:
+    """Exactly one trial directory (config.json present) by exact name; refuse absent or ambiguous targets."""
+    found = sorted(p for p in run_dir.rglob("*__*") if p.is_dir() and (p / "config.json").is_file())
+    if trial is None:
+        if len(found) != 1:
+            raise typer.BadParameter(f"need --trial: {len(found)} trial directories under {run_dir} " + ", ".join(p.name for p in found[:6]))
+        return found[0]
+    hits = [p for p in found if p.name == trial]
+    if len(hits) != 1:
+        raise typer.BadParameter(f"trial {trial!r} not uniquely found under {run_dir} ({len(hits)} matches)")
+    return hits[0]
+
+
+def _observe_trial(trial_dir: Path) -> tuple[str, str]:
+    """('ended' | 'responsive' | 'silent' | 'unobservable', detail) for exactly this trial."""
+    if (trial_dir / "result.json").is_file():
+        return "ended", "result.json present"
+    ids = _exact_author_container_ids(trial_dir.name)
+    if len(ids) != 1:
+        return "unobservable", f"{len(ids)} author containers match ^{trial_dir.name}{_AUTHOR_CONTAINER_SUFFIX}$ (need exactly 1)"
+    n = _live_session_provider_items(ids[0])
+    if n is None:
+        return "unobservable", f"session of container {ids[0][:12]} unreadable or absent"
+    return ("responsive", f"{n} provider response_item(s)") if n > 0 else ("silent", "0 provider response_items")
+
+
+@status_app.command("watchdog")
+def watchdog(run_dir: Path = typer.Argument(..., exists=True, file_okay=False), seconds: int = typer.Option(180, "--seconds", min=1),
+             trial: str = typer.Option(None, "--trial", help="exact trial directory name; required unless exactly one trial exists")) -> None:
+    """Read-only observation of ONE identified trial: FAIL when no provider-produced response appears within --seconds of its start.
+
+    Reconnects, CLI/session/turn starts and item.started are not provider evidence. Absent/unreadable trials are UNOBSERVABLE
+    (exit 3), never healthy. Sibling trials are never consulted. This command never modifies or removes anything: lifecycle
+    belongs to Harbor; a destructive stop, if ever wanted, is a separate gated change (manager f138c0e9).
+    """
+    import time
+    target = _resolve_trial(run_dir, trial)
+    t0 = time.time()
+    while True:
+        state, detail = _observe_trial(target)
+        elapsed = int(time.time() - t0)
+        if state == "responsive":
+            typer.echo(f"watchdog: OK — {target.name}: {detail} at {elapsed}s"); return
+        if state == "ended":
+            typer.echo(f"watchdog: ENDED — {target.name}: {detail}"); return
+        if state == "unobservable":
+            typer.echo(f"watchdog: UNOBSERVABLE — {target.name}: {detail}"); raise typer.Exit(code=3)
+        if elapsed >= seconds:
+            break
+        time.sleep(15)
+    typer.echo(f"watchdog: FAIL — no provider response for {target.name} within {seconds}s (reconnect/setup only)")
+    raise typer.Exit(code=2)
