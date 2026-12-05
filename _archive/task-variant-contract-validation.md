@@ -1,6 +1,6 @@
 ---
 title: "Task-variant contract: RK consumes and validates generator manifests (first consumer: the BrickBench study generator)"
-status: validation
+status: done
 source: "CL/Deputy 2026-12-04: Harbor spike owner as RK FO for BrickBench-facing work; manager terms (agent-message 20a96d35); decision authoring-release-and-run-path.md @ Studfleet 5ce83a49"
 id: ydjrh5t8af8vw7eqd4ttq183
 gates:
@@ -80,9 +80,14 @@ gates:
                 reason: 'CL in chat: ''approve both'' (validation gates, cycle 2, fresh re-reviews PASSED)'
               application:
                 target-stage: done
-                state: pending
+                state: consumed
 started: 2026-12-04T21:33:44Z
 worktree: /home/exedev/razorback-refit/.worktrees/spacedock-ensign-task-variant-contract-validation
+mod-block:
+verdict: PASSED
+completed: 2026-12-05T00:32:34Z
+pr: "local-merge fc81eab (CL 2026-12-05: merge locally, no PR)"
+archived: 2026-12-05T00:40:21Z
 ---
 
 # Task-variant contract: RK consumes and validates manifests
