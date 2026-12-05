@@ -1,0 +1,15 @@
+{
+  "type": "Briefing",
+  "version": "1",
+  "id": "briefing:32enbkc4qvssn9gpx9z7ftg4:ideation:attempt-1:revision-1",
+  "question": "Approve the inline design for the executor pin (Harbor 0.28.0) and dispatch implementation?",
+  "artifacts": [
+    {
+      "id": "artifact:32enbkc4qvssn9gpx9z7ftg4:ideation:attempt-1:revision-1:item-1",
+      "uri": "git-root://state/00b2442daeb8b1b67da8e6e80b8e795e83a4d462/matrix-executor-pin-registered-harbor.md",
+      "rev": "sha256:c64e1f99a27850bda86181f148a8189f1dcfea4b62cf1cf67918ef2d86cb4e93",
+      "mediaType": "text/markdown",
+      "summary": "Tiny change: executor becomes a spec input defaulting to Harbor 0.28.0, probed on the host before freeze; bundle records executor revision and binary identity; 0.6.6 single-arm tasks unaffected."
+    }
+  ]
+}

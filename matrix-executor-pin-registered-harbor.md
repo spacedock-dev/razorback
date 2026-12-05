@@ -25,6 +25,14 @@ gates:
               application:
                 target-stage: ideation
                 state: consumed
+        - id: gate:32enbkc4qvssn9gpx9z7ftg4:ideation
+          stage: ideation
+          attempts:
+            - id: gate-attempt:32enbkc4qvssn9gpx9z7ftg4-ideation-1
+              briefing:
+                id: briefing:32enbkc4qvssn9gpx9z7ftg4:ideation:attempt-1:revision-1
+                digest: sha256:587709f8ff0f3c49da7f2613cd9b4e428a17d5c9978b1f13ef9ecf4261655764
+                room-ref: '@review/ideation/briefing-1'
 started: 2026-12-05T01:20:23Z
 ---
 
