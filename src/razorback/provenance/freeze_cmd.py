@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from typing import Any
 
@@ -56,7 +57,13 @@ def freeze_command(
                 typer.echo(matrix.stable(matrix.resolve(raw, subset)).decode())
             else:
                 bundle = out or spec_path.with_suffix(f".{subset}.matrix")
-                typer.echo(matrix.freeze(raw, spec_path.parent, subset, bundle))
+                index = matrix.freeze(raw, spec_path.parent, subset, bundle)
+                policy = matrix.artifact_policy(json.loads(index.read_bytes())["parent"])
+                typer.echo(
+                    f"model_artifact: {policy['model_artifact'] or 'unset'} "
+                    f"({policy['model_artifact_source']})", err=True,
+                )
+                typer.echo(index)
             return
         if subset != "full" or preview:
             raise ValueError("--subset and --preview require a matrix declaration")

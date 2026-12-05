@@ -44,7 +44,7 @@ def test_translator_emits_one_taskconfig_per_local_task(tmp_path):
     )
     assert len(job_config.tasks) == 1
     assert job_config.tasks[0].path == FIXTURE_ADE_TASKS / "adebench-fixture-001"
-    assert job_config.n_attempts == 1
+    assert job_config.n_samples == 1
     assert job_config.n_concurrent_trials == 1
     assert job_config.retry.max_retries == 0
     assert trial_name_map == {}

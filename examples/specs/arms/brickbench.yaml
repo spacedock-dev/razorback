@@ -7,6 +7,7 @@ registration:
 catalog:
 - model-051
 attempts: 1
+model_artifact: work/model.mpd
 contrasts:
 - - v0
   - alpha

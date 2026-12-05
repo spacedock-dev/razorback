@@ -64,17 +64,9 @@ def test_claude_runtime_installs_four_dab_denials_verbatim_in_order(
     inner = agent._build_inner_agent()
     # RazorbackClaudeCode is a ClaudeCode subclass.
     assert isinstance(inner, ClaudeCode)
-    flag_kwargs = getattr(inner, "_flag_kwargs", {})
-    assert "disallowed_tools" in flag_kwargs, (
-        "claude adapter did not install tools_denied as inner-agent disallowed_tools; "
-        f"flag_kwargs={flag_kwargs}"
-    )
-    raw = flag_kwargs["disallowed_tools"]
-    # RazorbackClaudeCode shell-quotes the merged CSV; tolerate the wrapping quote.
-    for denial in DAB_DENIALS:
-        assert denial in raw, (
-            f"DAB denial missing from disallowed_tools: {denial!r}; got {raw!r}"
-        )
+    raw = inner.options.disallowed_tools
+    assert raw is not None
+    assert raw.split(",")[:len(DAB_DENIALS)] == DAB_DENIALS
 
 
 def test_claude_runtime_empty_tools_denied_still_installs_default_block_list(
@@ -92,12 +84,8 @@ def test_claude_runtime_empty_tools_denied_still_installs_default_block_list(
     """
     agent = SpacedockSolverAgent(**_base_kwargs(tmp_path, tools_denied=[]))
     inner = agent._build_inner_agent()
-    flag_kwargs = getattr(inner, "_flag_kwargs", {})
-    assert "disallowed_tools" in flag_kwargs, (
-        "claude adapter dropped RazorbackClaudeCode default DISALLOWED_TOOLS; "
-        f"flag_kwargs={flag_kwargs}"
-    )
-    raw = flag_kwargs["disallowed_tools"]
+    raw = inner.options.disallowed_tools
+    assert raw is not None
     # The default block list includes web/network exfil paths.
     assert "WebFetch" in raw, f"default block list missing WebFetch; got {raw!r}"
     assert "Bash(curl *)" in raw, f"default block list missing curl; got {raw!r}"

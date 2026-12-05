@@ -87,14 +87,15 @@ DAB and ade-bench using Codex. The first dependency is implementing
 the Codex runtime adapter for `spacedock_solver`; DAB and
 ade-bench score matrices build on that surface.
 
-### Matrix executor
+### Development and benchmark checkouts
 
-Matrix declarations may specify `executor: 0.28.0` (the default and only
-registered Harbor release). Matrix freeze, `run --explain`, and submission use
-that release, not the single-arm CLI's locked Harbor 0.6.6. To provision a
-separate interpreter, install `harbor==0.28.0` in a Python 3.12 virtual environment
-and set `RK_MATRIX_PYTHON` to its absolute `bin/python`. Without that override,
-Razorback uses an isolated, offline uv environment; prepopulate its cache with
-`uv run --isolated --no-project --python 3.12 --with harbor==0.28.0 harbor --version`.
-Freeze fingerprints the installed Harbor sources and launcher; a different build
-must be registered by freezing a new bundle, not substituted at run time.
+For development, run `uv run rk` from the repository root. For benchmark work,
+use a dedicated checkout at the intended revision. Run `uv sync --frozen` there
+once, then run `uv run --frozen rk freeze …` and `uv run --frozen rk run …`
+from that checkout.
+
+Single-arm jobs, matrix freeze, `run --explain`, and submission all use Harbor
+0.28.0 from the checkout's locked environment. No separate Harbor tool or
+executor interpreter is needed. Matrix declarations may specify `executor:
+0.28.0` (the default). Freeze fingerprints the installed Harbor sources and
+launcher; freeze a new bundle to register a different build.

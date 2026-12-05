@@ -120,7 +120,7 @@ def test_spacedock_solver_uses_proxy_separated_environment(
     assert jc.environment.delete is False
     assert jc.environment.env["HTTP_PROXY"] == "http://127.0.0.1:1"
     assert "api.openai.com" in jc.environment.env["NO_PROXY"]
-    assert jc.environment.mounts_json == [
+    assert jc.environment.mounts == [
         {
             "type": "bind",
             "source": str(

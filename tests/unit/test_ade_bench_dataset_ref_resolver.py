@@ -59,14 +59,14 @@ def test_parse_dataset_ref_rejects_missing_name():
 def _fake_download_dataset_result():
     """Return the shape PackageDatasetClient.download_dataset emits for our fixture."""
     from harbor.models.task.id import PackageTaskId
-    from harbor.registry.client.base import DownloadedDatasetItem
+    from harbor.models.dataset_item import DownloadedDatasetItem
 
     return [
         DownloadedDatasetItem(
             id=PackageTaskId(
                 org="dbt-labs",
                 name="ade-bench-airbnb001",
-                ref="sha256:a" * 64,
+                ref="sha256:" + "a" * 64,
             ),
             downloaded_path=FAKE_DATASET / "ade-bench-airbnb001",
         ),
@@ -74,7 +74,7 @@ def _fake_download_dataset_result():
             id=PackageTaskId(
                 org="dbt-labs",
                 name="ade-bench-airbnb002",
-                ref="sha256:b" * 64,
+                ref="sha256:" + "b" * 64,
             ),
             downloaded_path=FAKE_DATASET / "ade-bench-airbnb002",
         ),
@@ -83,7 +83,7 @@ def _fake_download_dataset_result():
 
 def _fake_dataset_metadata():
     from harbor.models.task.id import PackageTaskId
-    from harbor.registry.client.base import DatasetMetadata
+    from harbor.models.registry import DatasetMetadata
 
     return DatasetMetadata(
         name="dbt-labs/ade-bench",
@@ -93,12 +93,12 @@ def _fake_dataset_metadata():
             PackageTaskId(
                 org="dbt-labs",
                 name="ade-bench-airbnb001",
-                ref="sha256:a" * 64,
+                ref="sha256:" + "a" * 64,
             ),
             PackageTaskId(
                 org="dbt-labs",
                 name="ade-bench-airbnb002",
-                ref="sha256:b" * 64,
+                ref="sha256:" + "b" * 64,
             ),
         ],
         metrics=[],

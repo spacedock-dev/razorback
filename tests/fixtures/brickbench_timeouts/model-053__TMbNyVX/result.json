@@ -1,0 +1,40 @@
+{
+  "task_name": "alpha4/model-053",
+  "trial_name": "model-053__TMbNyVX",
+  "trial_uri": "file:///home/exedev/plan/parent-deepseek-compact-ffi-4-36-model-051-060/runs-live-053-a5/brickbench-deepseek-compact-ffi-4-36/28db57b010b6188ceaa640591a72594330483db1b4379d5a072d737bf667458d/compact-ffi-4-36/model-053__TMbNyVX",
+  "task_id": {
+    "path": "/home/exedev/plan/parent-deepseek-compact-ffi-4-36-model-051-060/live-053.bundle/variants/compact-ffi-4-36/model-053"
+  },
+  "task_checksum": "9ebd23f949c14951fb496cb231cfb9208914affff8bc31494f7a92331e2dfef6",
+  "agent_info": {
+    "name": "codex",
+    "version": "0.172.0",
+    "model_info": {
+      "name": "lunaroute/deepseek-4.1-flash-background",
+      "provider": "openai"
+    }
+  },
+  "verifier_result": {
+    "rewards": {
+      "reward": 0.0
+    }
+  },
+  "config": {
+    "task": {
+      "path": "/home/exedev/plan/parent-deepseek-compact-ffi-4-36-model-051-060/live-053.bundle/variants/compact-ffi-4-36/model-053"
+    },
+    "trials_dir": "/home/exedev/plan/parent-deepseek-compact-ffi-4-36-model-051-060/runs-live-053-a5/brickbench-deepseek-compact-ffi-4-36/28db57b010b6188ceaa640591a72594330483db1b4379d5a072d737bf667458d/compact-ffi-4-36",
+    "trial_name": "model-053__TMbNyVX"
+  },
+  "exception_info": {
+    "exception_type": "AgentTimeoutError",
+    "exception_message": "Agent execution timed out after 7200.0 seconds",
+    "occurred_at": "2026-12-05T09:47:58.680277Z",
+    "exception_traceback": "[omitted]"
+  },
+  "agent_result": {
+    "n_output_tokens": 475948,
+    "cost_usd": null,
+    "metadata": null
+  }
+}

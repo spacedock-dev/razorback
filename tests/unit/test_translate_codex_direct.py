@@ -72,4 +72,4 @@ def test_direct_codex_uses_proxy_block_environment_without_freeze_mount(
         == "razorback.environments.docker:ProxySeparatedDockerEnvironment"
     )
     assert jc.environment.env == PROXY_BLOCK_ENV
-    assert jc.environment.mounts_json is None
+    assert jc.environment.mounts is None

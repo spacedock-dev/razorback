@@ -19,19 +19,7 @@ from razorback.agents.proxy import PROXY_BLOCK_ENV
 from razorback.agents.spacedock_solver import SpacedockSolverAgentError
 
 
-def _supported_codex_kwargs() -> set[str]:
-    """Harbor ≥0.28 moved CLI flags off CLI_FLAGS; the agent's pydantic Options model is the
-    authoritative kwarg surface (constructor kwargs Harbor fills from AgentConfig.kwargs)."""
-    opts = getattr(Codex, "Options", None)
-    fields = set(getattr(opts, "model_fields", {}) or {})
-    legacy = {
-        descriptor.kwarg
-        for descriptor in [*getattr(Codex, "CLI_FLAGS", []), *getattr(Codex, "ENV_VARS", [])]
-    }
-    return fields | legacy | {"config", "reasoning_effort", "reasoning_summary"}
-
-
-_CODEX_SUPPORTED_KWARGS = _supported_codex_kwargs()
+_CODEX_SUPPORTED_KWARGS = set(Codex.options_model.model_fields)
 
 CODEX_SPACEDOCK_REMOTE_SKILLS_DIR = "/tmp/razorback-agents/skills"
 CODEX_SPACEDOCK_PLUGIN_NAMESPACE = "spacedock"

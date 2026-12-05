@@ -283,7 +283,7 @@ def _build_local(
         job_name=job_name,
         jobs_dir=jobs_dir,
         n_concurrent_trials=spec.concurrency.trials,
-        n_attempts=spec.trials,
+        n_samples=spec.trials,
         agents=[agent_cfg],
         tasks=[TaskConfig(path=Path(p).resolve()) for p in spec.benchmark.task_paths],
         verifier=VerifierConfig(disable=False),
@@ -318,7 +318,7 @@ def _build_harbor_local(
         job_name=job_name,
         jobs_dir=jobs_dir,
         n_concurrent_trials=spec.concurrency.trials,
-        n_attempts=spec.trials,
+        n_samples=spec.trials,
         agents=[agent_cfg],
         tasks=[TaskConfig(path=p) for p in task_paths],
         verifier=VerifierConfig(disable=False),
@@ -455,7 +455,7 @@ def _build_harbor(
                 job_name=job_name,
                 jobs_dir=jobs_dir,
                 n_concurrent_trials=spec.concurrency.trials,
-                n_attempts=spec.trials,
+                n_samples=spec.trials,
                 agents=[agent_cfg],
                 tasks=[TaskConfig(path=p) for p in task_paths],
                 verifier=VerifierConfig(disable=False),
@@ -478,7 +478,7 @@ def _build_harbor(
         job_name=job_name,
         jobs_dir=jobs_dir,
         n_concurrent_trials=spec.concurrency.trials,
-        n_attempts=spec.trials,
+        n_samples=spec.trials,
         agents=[agent_cfg],
         tasks=[TaskConfig(path=p) for p in task_paths],
         verifier=VerifierConfig(disable=False),
@@ -591,7 +591,7 @@ def _resolve_harbor_dataset_tasks(
     """
     import asyncio
 
-    from harbor.registry.client import PackageDatasetClient
+    from harbor.registry.client.package import PackageDatasetClient
 
     cache_root = Path(cache_root)
     cache_root.mkdir(parents=True, exist_ok=True)
@@ -650,7 +650,7 @@ def _environment_config(agent_cfg: AgentConfig, run_dir: Path) -> EnvironmentCon
         import_path=SPACEDOCK_SOLVER_ENVIRONMENT_IMPORT_PATH,
         delete=False,
         env=dict(PROXY_BLOCK_ENV),
-        mounts_json=[
+        mounts=[
             {
                 "type": "bind",
                 "source": str(host_freeze_root.resolve()),

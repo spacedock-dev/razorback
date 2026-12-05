@@ -123,6 +123,7 @@ def test_receipt_index_membership_not_execution():
 @pytest.fixture
 def run_pilot(declaration, monkeypatch, tmp_path):
     import subprocess
+    import sys
     import time
     from unittest.mock import patch
     from typer.testing import CliRunner
@@ -152,8 +153,10 @@ def run_pilot(declaration, monkeypatch, tmp_path):
 
         real_run = subprocess.run
 
+        worker = Path(matrix.__file__).with_name("matrix_harbor_check.py")
+
         def recording_worker(cmd, **kwargs):
-            if cmd[-1] == "run":
+            if cmd == [sys.executable, "-I", str(worker), "run"]:
                 cmd = [
                     *cmd[:-2],
                     str(Path(__file__).with_name("record_queue.py")),
@@ -358,7 +361,7 @@ def test_receipt_after_hold(run_pilot, declaration, tmp_path, saved):
     from razorback.spec.matrix_receipts import from_artifacts
 
     _, data = declaration
-    data.update(attempts=3, model_artifact="model")
+    data["attempts"] = 3  # exercise the default work/model.mpd in the frozen parent
     data["policy"]["slots"] = 2
     host = tmp_path / "host.json"
     host.write_text(json.dumps(dict(json.loads(host.read_text()), occupied=0)))
@@ -373,6 +376,8 @@ def test_receipt_after_hold(run_pilot, declaration, tmp_path, saved):
         receipt["observed"]["timeout"] == "TimeoutError"
         and receipt["observed"]["saved_model"] is saved
     )
+    assert receipt["observed"]["model_artifact"] == "work/model.mpd"
+    assert receipt["observed"]["model_artifact_source"] == "default"
     assert held["outcome"] == "missing" and not held["receipts"]
     assert (
         sum(
@@ -389,3 +394,24 @@ def test_receipt_after_hold(run_pilot, declaration, tmp_path, saved):
         "arm/route",
         trigger["receipts"][0]["receipt_id"],
     )
+
+
+@pytest.mark.parametrize("name,reward", [("model-053__TMbNyVX", 0), ("model-054__8mbUWtq", 1)])
+def test_retained_timeouts_require_saved_artifact(tmp_path, name, reward):
+    from pathlib import Path
+    import shutil
+
+    from harbor.models.trial.result import TrialResult
+    from razorback.spec.matrix_run import observation
+
+    fixture = Path(__file__).resolve().parents[2] / "fixtures/brickbench_timeouts" / name
+    trial = shutil.copytree(fixture, tmp_path / name)
+    result = TrialResult.model_validate_json((trial / "result.json").read_bytes())
+    result.config.trials_dir = tmp_path  # the retained result names the original host
+    artifact = "work/model.mpd"
+    assert result.verifier_result.rewards == {"reward": reward}
+    observed, _, outcome = observation(result, artifact)
+    assert (outcome, observed["saved_model"]) == ("timeout-with-model", True)
+    (trial / "artifacts" / artifact).unlink()
+    observed, _, outcome = observation(result, artifact)
+    assert (outcome, observed["saved_model"]) == ("infrastructure", False)

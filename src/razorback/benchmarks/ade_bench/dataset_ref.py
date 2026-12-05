@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from harbor.models.package.reference import PackageReference
-from harbor.registry.client import PackageDatasetClient
+from harbor.registry.client.package import PackageDatasetClient
 
 from razorback.benchmarks.ade_bench.tasks import _run_async
 from razorback.errors import SpecError

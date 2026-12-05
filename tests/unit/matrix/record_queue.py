@@ -22,7 +22,7 @@ async def submit(_, cfg):
         entered.set()
         await asyncio.wait_for(release.wait(), 5)
         if scenario == "delayed-saved":
-            artifact = trial / "artifacts/model"
+            artifact = trial / "artifacts/work/model.mpd"
             artifact.parent.mkdir(parents=True)
             artifact.write_text("build")
         fields["exception_info"] = ExceptionInfo.from_exception(TimeoutError())

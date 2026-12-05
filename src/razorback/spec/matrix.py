@@ -5,11 +5,10 @@ from __future__ import annotations
 import fnmatch
 import hashlib
 import json
-import os
-import sys
 import shutil
 import stat
 import subprocess
+import sys
 import tempfile
 import tomllib
 from pathlib import Path
@@ -74,7 +73,7 @@ class Comparison(Strict):
     attempts: int = Field(gt=0)
     arms: dict[Id, Arm]
     # Relative to the trial artifacts directory, e.g. work/model.mpd.
-    model_artifact: str | None = None
+    model_artifact: str | None = "work/model.mpd"
     contrasts: list[tuple[Id, Id]]
     selections: dict[Id, Selection]
     policy: Policy
@@ -200,14 +199,10 @@ def variant_pin(root, image):
 
 
 def executor_call(action, payload):
-    # rk pins the registered Harbor itself (pyproject); the executor check runs under rk's own interpreter.
-    # RK_MATRIX_PYTHON remains available only as an explicit override.
-    interpreter = os.environ.get("RK_MATRIX_PYTHON") or sys.executable
-    cmd = [interpreter]
     worker = Path(__file__).with_name("matrix_harbor_check.py")
     try:
         result = subprocess.run(
-            [*cmd, "-I", str(worker), action],
+            [sys.executable, "-I", str(worker), action],
             input=json.dumps(payload),
             capture_output=True,
             text=True,
@@ -253,11 +248,24 @@ def execute(doc, children, runs_dir=None, host_policy=None):
     )
 
 
+def artifact_policy(parent):
+    """Read a frozen policy; absent in old bundles means unset, not today’s default."""
+    return {
+        "model_artifact": parent.get("model_artifact"),
+        "model_artifact_source": parent.get(
+            "model_artifact_source", "declared" if "model_artifact" in parent else "unset"
+        ),
+    }
+
+
 def freeze(data, base, selector, output):
     cells = resolve(data, selector)
     for named in data.get("selections", {}):
         resolve(data, named)
-    parent = Comparison.model_validate(data).model_dump(mode="json", exclude_unset=True)
+    comp = Comparison.model_validate(data)
+    parent = comp.model_dump(mode="json", exclude_unset=True)
+    parent["model_artifact"] = comp.model_artifact
+    parent["model_artifact_source"] = "declared" if "model_artifact" in data else "default"
     reg = parent["registration"]
     registration = (base / reg["path"]).read_bytes()
     if sha(registration) != reg["sha256"]:
@@ -358,6 +366,7 @@ def verified_children(path):
     # merely because the caller recalculated its checksum.
     declaration = json.loads(stable(parent))
     declaration["executor"] = executor["version"]
+    declaration.pop("model_artifact_source", None)  # provenance, not declaration input
     for arm in declaration["arms"].values():
         for t, v in arm["variants"].items():
             v.pop("digest")

@@ -10,7 +10,7 @@ from uuid import uuid4
 from harbor.job import Job
 from harbor.models.job.config import JobConfig
 
-from razorback.spec.matrix import stable
+from razorback.spec.matrix import artifact_policy, stable
 from razorback.spec.matrix_admission import Ledger, Policy
 from razorback.spec.matrix_host import book_trial
 
@@ -92,7 +92,7 @@ def codex_evidence(sessions):
     return observed
 
 
-def observation(result, model_artifact=None):
+def observation(result, model_artifact=None, model_artifact_source="declared"):
     # AgentInfo is built from requested model in this Harbor version. Also, some
     # adapters coalesce absent token counts to zero. Neither confirms telemetry.
     ctx = result.agent_result
@@ -100,12 +100,15 @@ def observation(result, model_artifact=None):
     if not isinstance(evidence, dict):
         evidence = {}
     obs = dict(
+        model_artifact=model_artifact,
+        model_artifact_source=model_artifact_source,
         model=evidence.get("model"),
         route=evidence.get("route"),
         effort=None,
         responses=None,
     )
-    sessions = result.config.trials_dir / result.trial_name / "agent" / "sessions"
+    trial_dir = result.config.trials_dir / result.trial_name
+    sessions = trial_dir / "agent" / "sessions"
     obs.update(codex_evidence(sessions))
     try:
         trajectory = json.loads((sessions.parent / "trajectory.json").read_bytes())
@@ -123,7 +126,7 @@ def observation(result, model_artifact=None):
     ):
         obs["route"] = obs["provider"]
     if model_artifact:
-        artifacts = sessions.parent.parent / "artifacts"
+        artifacts = trial_dir / "artifacts"
         candidate = artifacts / model_artifact
         obs["saved_model"] = (
             candidate.resolve().is_relative_to(artifacts.resolve())
@@ -167,6 +170,7 @@ async def run_matrix(doc, configs, root, host_policy, *, explain=False):
     from harbor.models.task.verifier_mode import resolve_task_verifier_mode
     from razorback.spec.matrix_harbor_check import task_config
 
+    policy = artifact_policy(doc["parent"])
     jobs = {}
     summary = {}
     for a, raw in configs.items():
@@ -194,7 +198,11 @@ async def run_matrix(doc, configs, root, host_policy, *, explain=False):
                     )
                 )
     if explain:
-        return dict(index_digest=doc["digest"], cells=doc["cells"], jobs=summary)
+        return dict(
+            index_digest=doc["digest"], executor=doc["executor"], cells=doc["cells"], jobs=summary,
+            model_artifact=policy["model_artifact"] or "unset",
+            model_artifact_source=policy["model_artifact_source"],
+        )
     if host_policy is None:
         raise ValueError("--host-policy is required")
     # No implicit replay/resume: a crash can leave a reservation without a receipt.
@@ -241,9 +249,7 @@ async def run_matrix(doc, configs, root, host_policy, *, explain=False):
                 held = True
                 return None
             result = await submit(config)
-            observed, cost, outcome = observation(
-                result, doc["parent"].get("model_artifact")
-            )
+            observed, cost, outcome = observation(result, **policy)
             ledger.finish(
                 a,
                 route,
