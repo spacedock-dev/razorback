@@ -67,6 +67,7 @@ started: 2026-12-05T01:20:23Z
 worktree: /home/exedev/razorback-refit/.worktrees/spacedock-ensign-matrix-executor-pin-registered-harbor
 mod-block: merge:pr-merge
 pr: local-merge 312178f (CL 2026-12-05)
+archived: 2026-12-05T01:52:36Z
 ---
 
 # Matrix executor pin
