@@ -31,8 +31,6 @@ def test_four_admitted_fifth_refused_by_shared_booking(tmp_path, monkeypatch):
     results = []
     for i in range(5):
         marker, reason = matrix_host.book_trial(policy, tmp_path, ledger, "arm", "route", {"task": f"t{i}"})
-        results.append((marker is not None, reason))
-        if marker is not None:
-            ledger.admitted += 1; ledger.running += 1
+        results.append((marker is not None, reason))  # book_trial's ledger counts running/admitted itself
     assert [r[0] for r in results] == [True, True, True, True, False]
     assert results[4][1] in ("study slots", "host slots")  # policy slots = 4 governs both
