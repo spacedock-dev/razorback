@@ -33,6 +33,9 @@ def requested(config):
     )
 
 
+_MODEL_ITEMS = ("function_call", "custom_tool_call", "web_search_call", "reasoning")
+
+
 def codex_evidence(sessions):
     """Read one unambiguous rollout. A truncated/missing log cannot prove zero."""
     try:
@@ -42,6 +45,7 @@ def codex_evidence(sessions):
     if len(logs) != 1:
         return {}
     observed = {}
+    ambiguous_item = False
     count = 0
     complete = False
     missing_effort = False
@@ -68,15 +72,20 @@ def codex_evidence(sessions):
                     missing_effort |= not isinstance(effort, str) or not effort.strip()
                     capture("effort", effort)
                 elif kind == "response_item" and (
-                    p.get("type") in ("function_call", "custom_tool_call", "reasoning")
-                    or p.get("role") == "assistant"
+                    p.get("type") in _MODEL_ITEMS or p.get("role") == "assistant"
                 ):
                     count += 1
+                elif kind == "response_item" and not (
+                    p.get("type") == "message"
+                    and p.get("role") in ("user", "developer", "system")
+                ):
+                    # An unfamiliar item is not proof that the model stayed silent.
+                    ambiguous_item = True
                 elif kind == "event_msg" and p.get("type") == "task_complete":
                     complete = True
     except (OSError, ValueError, KeyError, AttributeError, TypeError):
         return {}
-    if count or (complete and "model" in observed):
+    if count or (complete and "model" in observed and not ambiguous_item):
         observed["responses"] = count
     if missing_effort or observed.get("effort") == "<multiple observed values>":
         observed["effort"] = None

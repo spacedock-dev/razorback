@@ -238,6 +238,30 @@ def test_turn_context_and_response_counts_are_observations(tmp_path):
     assert codex_evidence(tmp_path)["responses"] == 1
 
 
+@pytest.mark.parametrize(
+    "item, expected",
+    [
+        ({"type": "web_search_call", "status": "completed"}, 1),
+        ({"type": "unrecognized_item"}, None),
+        ({"type": "message", "role": "user"}, 0),
+    ],
+)
+def test_completed_native_response_evidence(tmp_path, item, expected):
+    from razorback.spec.matrix_run import codex_evidence
+
+    events = [
+        ("turn_context", {"model": "m"}),
+        ("response_item", item),
+        ("event_msg", {"type": "task_complete"}),
+    ]
+    (tmp_path / "rollout-1.jsonl").write_text(
+        "\n".join(
+            json.dumps(dict(type=kind, payload=payload)) for kind, payload in events
+        )
+    )
+    assert codex_evidence(tmp_path).get("responses") == expected
+
+
 def test_reconciliation_only_accepts_actual_revision_and_declared_source_cells():
     parent = {
         "study": "s",
