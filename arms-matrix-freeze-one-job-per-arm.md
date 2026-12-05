@@ -70,6 +70,17 @@ gates:
                 id: briefing:k6c93h8a4wy6zm6q93sc2gz7:validation:attempt-1:revision-1
                 digest: sha256:05b7dd0357891eacc5f13808a6173317321571c1926312e4c78ae1aa14d13010
                 room-ref: '@review/validation/briefing-1'
+              resolution:
+                type: Resolution
+                id: resolution:spacedock:k6c93h8a4wy6zm6q93sc2gz7:validation:1
+                briefing: briefing:k6c93h8a4wy6zm6q93sc2gz7:validation:attempt-1:revision-1
+                by: person:captain
+                at: "2026-12-05T00:30:43.13667392Z"
+                decision: approve
+                reason: 'CL in chat: ''approve both'' (validation gates, cycle 2, fresh re-reviews PASSED)'
+              application:
+                target-stage: done
+                state: pending
 started: 2026-12-04T21:33:44Z
 worktree: /home/exedev/razorback-refit/.worktrees/spacedock-ensign-arms-matrix-freeze-one-job-per-arm
 ---
