@@ -142,30 +142,45 @@ def _provider_response_seen(trial: str) -> bool:
 
 @status_app.command("watchdog")
 def watchdog(run_dir: Path = typer.Argument(..., exists=True, file_okay=False), seconds: int = typer.Option(180, "--seconds", min=1),
-             stop: bool = typer.Option(False, "--stop", help="remove the stalled trial's container when the watchdog fires")) -> None:
-    """Fail fast on a trial that shows no provider-produced response within --seconds of its start.
+             stop: bool = typer.Option(False, help="remove the stalled trial's container when the watchdog fires")) -> None:
+    """Fail fast on a trial that shows no provider-produced response within --seconds of ITS OWN start.
 
-    CLI launch, session/thread/turn starts, item.started and reconnect errors do not count. Never fires once a
-    genuine model response is proven; never relaunches.
+    Ownership rules: the timeout runs from the trial directory's creation (not from this watcher's start), so a
+    trial that appears later always gets the full window; a run directory that is removed and recreated (a new
+    generation) ends this watcher without acting; only a trial without result.json is ever considered; and the
+    container is addressed by the trial's exact compose name. CLI launch, thread/turn starts, item.started and
+    reconnect errors do not count as a response. Never relaunches.
     """
     import time
-    t0 = time.time(); fired = None
-    while time.time() - t0 < seconds + 60:
+    try:
+        inode = run_dir.stat().st_ino
+    except OSError:
+        typer.echo("watchdog: run dir vanished before start"); return
+    t0 = time.time(); bound_to = None; deadline = None
+    while time.time() - t0 < 24 * 3600:
+        try:
+            if run_dir.stat().st_ino != inode:
+                typer.echo("watchdog: run dir was recreated (new generation); standing down without acting"); return
+        except OSError:
+            typer.echo("watchdog: run dir removed; standing down"); return
         trials = [p for p in run_dir.rglob("model-*__*") if p.is_dir()]
-        for t in trials:
-            if (t / "result.json").is_file():
-                typer.echo(f"watchdog: trial {t.name} already ended"); return
-            if _provider_response_seen(t.name):
-                typer.echo(f"watchdog: OK — provider response seen for {t.name} at {int(time.time() - t0)}s"); return
-        if trials and time.time() - t0 >= seconds:
-            fired = t.name; break
-        if not trials and time.time() - t0 >= seconds:
+        if trials and bound_to is None:
+            bound_to = trials[0]
+            deadline = max(t0, bound_to.stat().st_mtime) + seconds
+        if bound_to is not None:
+            if not bound_to.exists():
+                typer.echo("watchdog: bound trial directory removed; standing down"); return
+            if (bound_to / "result.json").is_file():
+                typer.echo(f"watchdog: trial {bound_to.name} already ended"); return
+            if _provider_response_seen(bound_to.name):
+                typer.echo(f"watchdog: OK — provider response seen for {bound_to.name}"); return
+            if deadline is not None and time.time() >= deadline:
+                typer.echo(f"watchdog: FAIL — no provider response for {bound_to.name} within {seconds}s of its start")
+                if stop:
+                    cid = _sh(["docker", "ps", "-q", "--filter", f"name={bound_to.name.lower()}"]).splitlines()
+                    if cid:
+                        _sh(["docker", "rm", "-f", cid[0]]); typer.echo(f"watchdog: stopped container {cid[0][:12]}")
+                raise typer.Exit(code=2)
+        elif time.time() - t0 >= seconds:
             typer.echo(f"watchdog: no trial directory after {seconds}s"); return
         time.sleep(15)
-    if fired:
-        typer.echo(f"watchdog: FAIL — no provider response for {fired} within {seconds}s (reconnect/setup only)")
-        if stop:
-            cid = _sh(["docker", "ps", "-q", "--filter", f"name={fired.lower()}"]).splitlines()
-            if cid:
-                _sh(["docker", "rm", "-f", cid[0]]); typer.echo(f"watchdog: stopped container {cid[0][:12]}")
-        raise typer.Exit(code=2)
