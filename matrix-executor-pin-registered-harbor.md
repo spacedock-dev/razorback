@@ -56,3 +56,6 @@ Changing Harbor; chain-script fallback; the canary itself.
 
 ## Depends on
 Arms matrix freeze (merged 67ec80d); the parent plan's live run.
+
+### Feedback Cycles
+- Cycle 1: CL 2026-12-05 — register Harbor 0.28.0 as the executor (not 0.27.0); the pilot baseline ran on 0.27.0@fc5ab8e, recorded as a methodology note on the new parent; a1 stopped, a2 dispatched with the corrected scope.
