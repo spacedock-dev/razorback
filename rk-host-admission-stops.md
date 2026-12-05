@@ -1,6 +1,6 @@
 ---
 title: "rk run: host admission and stop lines from structured trial data (pilot chain inheritance)"
-status: ideation
+status: implementation
 source: "CL/Deputy 2026-12-04: Harbor spike owner as RK FO for BrickBench-facing work; manager terms (agent-message 20a96d35); decision authoring-release-and-run-path.md @ Studfleet 5ce83a49"
 id: fw41c4dq01b02vb5fcts808z
 gates:
@@ -46,7 +46,7 @@ gates:
                     source: Studfleet manager agent 89615344, message 83682909-267c-447b-b84a-54d2ec042a7e, relaying CL's delegated conn (2026-12-05)
               application:
                 target-stage: implementation
-                state: pending
+                state: consumed
 started: 2026-12-05T00:40:42Z
 ---
 # rk run: host admission and stop lines from structured trial data (pilot chain inheritance)
