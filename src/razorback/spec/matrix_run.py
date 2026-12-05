@@ -2,56 +2,17 @@
 
 from __future__ import annotations
 
-import fcntl
 import json
 import os
-import shutil
-import time
 from collections import Counter
-from contextlib import contextmanager
 from uuid import uuid4
 
 from harbor.job import Job
 from harbor.models.job.config import JobConfig
-from pydantic import Field
 
 from razorback.spec.matrix import stable
-from razorback.spec.matrix_admission import Host, Ledger, Policy, Strict
-
-
-class HostPolicy(Strict):
-    slots: int = Field(gt=0)
-    occupied: int = Field(ge=0)
-    min_disk_gb: float = Field(ge=0)
-    max_load: float = Field(ge=0)
-    valid_until: float
-
-
-@contextmanager
-def host_capacity(path, runs_dir):
-    # Cooperating matrix runners share one conservative lease. The host monitor
-    # reports all other occupied slots. Never lock the atomically replaced snapshot.
-    with path.with_suffix(path.suffix + ".lock").open("a") as lease:
-        try:
-            fcntl.flock(lease, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
-            yield None, "host admission lease busy"
-            return
-        p = HostPolicy.model_validate_json(path.read_bytes())
-        if p.valid_until < time.time():
-            yield None, "host occupancy unknown: expired snapshot"
-        else:
-            yield (
-                Host(
-                    slots=p.slots,
-                    occupied=p.occupied,
-                    min_disk_gb=p.min_disk_gb,
-                    max_load=p.max_load,
-                    disk_gb=shutil.disk_usage(runs_dir).free / 1e9,
-                    load=os.getloadavg()[0],
-                ),
-                None,
-            )
+from razorback.spec.matrix_admission import Ledger, Policy
+from razorback.spec.matrix_host import book_trial
 
 
 def requested(config):
@@ -74,12 +35,16 @@ def requested(config):
 
 def codex_evidence(sessions):
     """Read one unambiguous rollout. A truncated/missing log cannot prove zero."""
-    logs = list(sessions.rglob("rollout-*.jsonl"))
+    try:
+        logs = list(sessions.rglob("rollout-*.jsonl"))
+    except OSError:
+        return {}
     if len(logs) != 1:
         return {}
     observed = {}
     count = 0
     complete = False
+    missing_effort = False
 
     def capture(key, value):
         if isinstance(value, str) and value:
@@ -97,8 +62,11 @@ def codex_evidence(sessions):
                 if kind == "session_meta":
                     capture("provider", p.get("model_provider"))
                 elif kind == "turn_context":
+                    complete = False
                     capture("model", p.get("model"))
-                    capture("effort", p.get("effort"))
+                    effort = p.get("effort")
+                    missing_effort |= not isinstance(effort, str) or not effort.strip()
+                    capture("effort", effort)
                 elif kind == "response_item" and (
                     p.get("type") in ("function_call", "custom_tool_call", "reasoning")
                     or p.get("role") == "assistant"
@@ -110,6 +78,8 @@ def codex_evidence(sessions):
         return {}
     if count or (complete and "model" in observed):
         observed["responses"] = count
+    if missing_effort or observed.get("effort") == "<multiple observed values>":
+        observed["effort"] = None
     return observed
 
 
@@ -118,9 +88,24 @@ def observation(result, model_artifact=None):
     # adapters coalesce absent token counts to zero. Neither confirms telemetry.
     ctx = result.agent_result
     evidence = (ctx.metadata or {}).get("observed", {}) if ctx else {}
-    obs = {k: evidence.get(k) for k in ("model", "route", "effort", "responses")}
+    if not isinstance(evidence, dict):
+        evidence = {}
+    obs = dict(
+        model=evidence.get("model"),
+        route=evidence.get("route"),
+        effort=None,
+        responses=None,
+    )
     sessions = result.config.trials_dir / result.trial_name / "agent" / "sessions"
     obs.update(codex_evidence(sessions))
+    try:
+        trajectory = json.loads((sessions.parent / "trajectory.json").read_bytes())
+        tokens = trajectory["final_metrics"]["extra"]["reasoning_output_tokens"]
+    except (OSError, KeyError, ValueError, TypeError):
+        tokens = None
+    obs["reasoning_output_tokens"] = (
+        tokens if type(tokens) is int and tokens >= 0 else None
+    )
     # A rollout names the provider, not the endpoint behind OPENAI_BASE_URL.
     if (
         obs.get("provider")
@@ -128,8 +113,6 @@ def observation(result, model_artifact=None):
         and "OPENAI_BASE_URL" not in result.config.agent.env
     ):
         obs["route"] = obs["provider"]
-    if obs["responses"] is None and ctx and (ctx.n_output_tokens or 0) > 0:
-        obs["responses"] = 1  # lower bound; sufficient to break a zero streak
     if model_artifact:
         artifacts = sessions.parent.parent / "artifacts"
         candidate = artifacts / model_artifact
@@ -144,6 +127,8 @@ def observation(result, model_artifact=None):
         outcome = "unparsed"
     elif result.exception_info:
         timed_out = "timeout" in result.exception_info.exception_type.lower()
+        if timed_out:
+            obs["timeout"] = result.exception_info.exception_type
         outcome = (
             "timeout-with-model"
             if timed_out and obs.get("saved_model")
@@ -203,7 +188,6 @@ async def run_matrix(doc, configs, root, host_policy, *, explain=False):
         return dict(index_digest=doc["digest"], cells=doc["cells"], jobs=summary)
     if host_policy is None:
         raise ValueError("--host-policy is required")
-    host_policy = host_policy.resolve(strict=True)
     # No implicit replay/resume: a crash can leave a reservation without a receipt.
     root.mkdir(parents=True, exist_ok=False)
     (root / "matrix.json").write_bytes(stable(doc))
@@ -233,42 +217,45 @@ async def run_matrix(doc, configs, root, host_policy, *, explain=False):
                 task=t,
                 attempt=n,
             )
-            with host_capacity(host_policy, root) as (host, reason):
-                reason = reason or ledger.admit(a, route, host)
-                record(
-                    log,
-                    dict(
-                        **identity,
-                        decision="hold" if reason else "admit",
-                        reason=reason,
-                    ),
-                )
-                if reason:
-                    held = True
-                    return None
-                result = await submit(config)
-                observed, cost, outcome = observation(
-                    result, doc["parent"].get("model_artifact")
-                )
-                ledger.finish(
-                    a,
-                    route,
-                    dict(model=arm["author_model"], route=route, effort=arm["effort"]),
-                    observed,
-                    cost=cost,
-                )
-                record(
-                    receipts,
-                    dict(
-                        **identity,
-                        receipt_id=str(result.id),
-                        trial=result.trial_name,
-                        outcome=outcome,
-                        observed=observed,
-                        cost_usd=cost,
-                    ),
-                )
-                return result
+            marker, reason = book_trial(host_policy, root, ledger, a, route, identity)
+            record(
+                log,
+                dict(
+                    **identity,
+                    decision="hold" if reason else "admit",
+                    reason=reason,
+                    route=route,
+                    **ledger.decision_details(a, route, reason),
+                ),
+            )
+            if reason:
+                held = True
+                return None
+            result = await submit(config)
+            observed, cost, outcome = observation(
+                result, doc["parent"].get("model_artifact")
+            )
+            ledger.finish(
+                a,
+                route,
+                dict(model=arm["author_model"], route=route, effort=arm["effort"]),
+                observed,
+                cost=cost,
+                receipt_id=str(result.id),
+            )
+            record(
+                receipts,
+                dict(
+                    **identity,
+                    receipt_id=str(result.id),
+                    trial=result.trial_name,
+                    outcome=outcome,
+                    observed=observed,
+                    cost_usd=cost,
+                ),
+            )
+            marker.unlink()
+            return result
 
         prepared = []
         for a, cfg in jobs.items():

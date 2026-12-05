@@ -12,8 +12,36 @@ For a real study, link the existing assignment with its SHA-256 and replace both
 
 The matrix uses RK's locked Harbor 0.6.6 translator and executor. The isolated `uv` schema check requires Harbor 0.28.0 (cache it before working offline); it checks the built-in task shape, unknown fields and image pin rules. It is **not** a certification of all Harbor lint rules. Matrix v1 accepts explicit task schema 1.2 or 1.4 only and refuses fields the executor would silently ignore. It supports single-step prebuilt-image tasks and nop, direct Codex and Claude CLI agents; no external solver workflows, standalone agent prompt files or multi-service Compose environments.
 
-For a runnable bundle: `rk run BUNDLE/matrix.json --host-policy HOST.json --runs-dir RUNS`. The host monitor owns one canonical JSON path per host. It atomically refreshes `slots`, `occupied` (unrelated workers), `min_disk_gb` (decimal GB), `max_load` (one-minute load average), and `valid_until` (Unix seconds). Missing/stale capacity is not permission. Matrix runners sharing this file also share an exclusive lease, held through completion of each admitted trial. Jobs and trials are sequential; `slots` is a ceiling, not a throughput target. The matrix reserves estimated cost before each trial, uses actual cost when known, and retains the reservation otherwise. This is not a hard provider-side spending limit. There is no implicit resume or retry after failure or hold.
+### Host admission
+
+Provision **one** local directory per physical worker, writable by trusted matrix
+runners and visible at the same location (with working `flock`) to every job and
+study on that worker. Set `RK_HOST_BOOKING_DIR` to its absolute path in the
+launcher environment, **not** per study. All launchers must see the same host
+name (`uname -n`). Do not use separate container-local directories or hostnames.
+
+The host monitor atomically replaces `$RK_HOST_BOOKING_DIR/host.json`, e.g.:
+
+```json
+{"host":"studfleet-claude","slots":2,"occupied":1,"min_disk_gb":5,"max_load":4,"valid_until":1796515200}
+```
+
+`valid_until` is a Unix timestamp; the example is not a permanent grant.
+`occupied` counts only *external* work; never count RK reservation markers here.
+Just before queue submission RK checks expiry, identity, free decimal GB on
+the runs filesystem and the live one-minute load average. On `studfleet-claude`
+it never exceeds two slots or admits below 5 GB; other workers use their own
+limits. The study's slot, lifetime trial and estimated spend caps also apply.
+
+Run `rk run BUNDLE/matrix.json --host-policy "$RK_HOST_BOOKING_DIR/host.json" --runs-dir RUNS`.
+An exact policy copy is accepted only while it matches the host monitor. The
+short lock covers checking and creating a `trial-<uuid>.json` reservation, not
+running the trial. Jobs in one matrix still execute sequentially. Never remove
+`booking.lock` or prune markers by age: after a crash, reconcile the marker's
+run and cell against Harbor and the receipts, and remove it only when the work
+is known to have stopped. Unknown charge retains the estimated cost; this is
+not a hard provider spending limit. There is no implicit resume or retry.
 
 `RUNS/<study>/<index digest>/` contains one Harbor job directory per arm, the index snapshot, `admissions.jsonl` and `receipts.jsonl`. Receipts are written only after Harbor returns a trial result. The aggregation API `razorback.spec.matrix_receipts.from_artifacts(target_index, other_index_paths, receipt_paths)` takes original, verifiable bundles and returns ordered rows and declared contrasts; it is not a scorer. Preserve bundles with runs. A checksum identifies content, not a signer: archive the trusted parent/index digests with the registration.
 
-A study may declare `model_artifact` (e.g. `work/model.mpd`, relative to a Harbor trial's `artifacts/`) to distinguish a timeout with a saved build from infrastructure failure. Generating tokens alone does not establish that a build was saved. Native Codex rollout telemetry supplies observed model/route/effort and response presence; ambiguous or absent logs stay unknown. Set `policy.require_telemetry: true` to hold further admissions on missing evidence.
+A study may declare `model_artifact` (e.g. `work/model.mpd`, relative to a Harbor trial's `artifacts/`) to distinguish a timeout with a saved build from infrastructure failure. Generating tokens alone does not establish that a build was saved. Native Codex rollout telemetry supplies observed model/route/effort and response presence; ambiguous or absent logs stay unknown. Effort comes only from consistent session turn contexts, reasoning tokens only from `agent/trajectory.json` (`final_metrics.extra.reasoning_output_tokens`, including zero). Missing effort or reasoning tokens holds the arm/route for review regardless of `require_telemetry`; that flag additionally requires model, route and response evidence. A confirmed effort mismatch holds the arm; two consecutive distinct complete zero-response trials hold their arm/route. Holds do not cancel already admitted work or create a receipt for a missing cell. Admission rows name the scope and, for evidence holds, the triggering receipt.
