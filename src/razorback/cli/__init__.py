@@ -51,5 +51,7 @@ from razorback.cli.research import research_app
 app.add_typer(research_app, name="research")
 
 from razorback.cli.task_variant import variant_app
+from razorback.cli.status import status_app
 
 app.add_typer(variant_app, name="variant")
+app.add_typer(status_app, name="status")
