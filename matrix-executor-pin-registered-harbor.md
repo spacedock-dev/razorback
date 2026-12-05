@@ -45,6 +45,7 @@ gates:
                 target-stage: implementation
                 state: consumed
 started: 2026-12-05T01:20:23Z
+worktree: /home/exedev/razorback-refit/.worktrees/spacedock-ensign-matrix-executor-pin-registered-harbor
 ---
 
 # Matrix executor pin
