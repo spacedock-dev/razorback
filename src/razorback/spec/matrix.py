@@ -6,6 +6,7 @@ import fnmatch
 import hashlib
 import json
 import os
+import sys
 import shutil
 import stat
 import subprocess
@@ -199,23 +200,10 @@ def variant_pin(root, image):
 
 
 def executor_call(action, payload):
-    interpreter = os.environ.get("RK_MATRIX_PYTHON")
-    cmd = (
-        [interpreter]
-        if interpreter
-        else [
-            "uv",
-            "run",
-            "--offline",
-            "--isolated",
-            "--no-project",
-            "--python",
-            "3.12",
-            "--with",
-            f"harbor=={EXECUTOR}",
-            "python",
-        ]
-    )
+    # rk pins the registered Harbor itself (pyproject); the executor check runs under rk's own interpreter.
+    # RK_MATRIX_PYTHON remains available only as an explicit override.
+    interpreter = os.environ.get("RK_MATRIX_PYTHON") or sys.executable
+    cmd = [interpreter]
     worker = Path(__file__).with_name("matrix_harbor_check.py")
     try:
         result = subprocess.run(

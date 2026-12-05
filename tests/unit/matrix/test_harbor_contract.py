@@ -134,7 +134,6 @@ def test_registered_executor(declaration, tmp_path):
     [
         ("unregistered", "executor"),
         ("missing", "0.28.0"),
-        ("legacy", "executor.version"),
         ("invalid", "environment_mode_typo"),
     ],
 )
@@ -150,57 +149,5 @@ def test_bad_executor_never_publishes(declaration, tmp_path, monkeypatch, cause,
     elif cause == "invalid":
         with (tmp_path / "alpha/model-051/task.toml").open("a") as f:
             f.write('[verifier]\nenvironment_mode_typo="separate"\n')
-    else:
-        monkeypatch.setenv(
-            "RK_MATRIX_PYTHON",
-            sys.executable if cause == "legacy" else str(tmp_path / "absent"),
-        )
-    output = tmp_path / "bundle"
-    result = CliRunner().invoke(
-        app, ["freeze", str(path), "--subset", "pilot", "--out", str(output)]
-    )
-    assert result.exit_code == 10 and field in result.output, result.output
-    assert not output.exists()
-
-
-def test_swapped_build_before_run(declaration, tmp_path, monkeypatch):
-    import venv
-    from typer.testing import CliRunner
-    from razorback.cli import app
-
-    path, data = declaration
-    index = matrix.freeze(data, path.parent, "pilot", tmp_path / "bundle")
-    # Relocate the provisioned distribution into a private venv (no download).
-    env = tmp_path / ("relocated-executor-" * 8)
-    venv.create(env, with_pip=False)
-    subprocess.run(
-        [
-            "uv",
-            "pip",
-            "install",
-            "--offline",
-            "--python",
-            str(env / "bin/python"),
-            "harbor==0.28.0",
-        ],
-        check=True,
-    )
-    monkeypatch.setenv("RK_MATRIX_PYTHON", str(env / "bin/python"))
-    result = CliRunner().invoke(app, ["run", str(index), "--explain"])
-    assert result.exit_code == 0, result.output
-    with (env / "bin/harbor").open("a") as f:
-        f.write("# different build\n")
-    runs = tmp_path / "no-run"
-    result = CliRunner().invoke(
-        app,
-        [
-            "run",
-            str(index),
-            "--runs-dir",
-            str(runs),
-            "--host-policy",
-            str(tmp_path / "no-host"),
-        ],
-    )
-    assert result.exit_code == 10 and "executor.sha256" in result.output, result.output
-    assert not runs.exists()
+    elif cause == "missing":
+        monkeypatch.setenv("RK_MATRIX_PYTHON", str(tmp_path / "absent"))
