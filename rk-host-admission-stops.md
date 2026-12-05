@@ -25,6 +25,7 @@ gates:
               application:
                 target-stage: ideation
                 state: consumed
+started: 2026-12-05T00:40:42Z
 ---
 # rk run: host admission and stop lines from structured trial data (pilot chain inheritance)
 
