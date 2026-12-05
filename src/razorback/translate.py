@@ -199,7 +199,11 @@ def _build_agent_config(
             # Harbor 0.28 reads the native Codex config from a file path (not an inline JSON string).
             cfg_dir = Path(tempfile.mkdtemp(prefix="rk-codex-config-"))
             cfg_path = cfg_dir / "config.toml"
-            cfg_path.write_text(_to_toml(spec.agent.config))
+            cfg = json.loads(json.dumps(spec.agent.config))
+            # Codex requires a non-empty provider name; default it to the provider key.
+            for pname, provider in (cfg.get("model_providers") or {}).items():
+                provider.setdefault("name", pname)
+            cfg_path.write_text(_to_toml(cfg))
             kwargs["config"] = str(cfg_path)
         agent_cfg = AgentConfig(
             import_path=RAZORBACK_CODEX_IMPORT_PATH,

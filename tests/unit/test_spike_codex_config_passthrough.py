@@ -13,3 +13,11 @@ def test_config_passthrough_is_honored_not_dropped():
     kw = _codex_kwargs({"config": json.dumps(cfg), "reasoning_effort": "xhigh"})
     assert kw["config"] and kw["reasoning_effort"] == "xhigh"
     assert CodexAgentConfig(model="m", config=cfg).config == cfg
+
+
+def test_provider_name_defaults_to_key():
+    import sys
+    sys.path.insert(0, "src")
+    from razorback.translate import _to_toml
+    t = _to_toml({"model_provider": "llm", "model_providers": {"llm": {"name": "llm", "base_url": "https://x/v1", "wire_api": "responses"}}})
+    assert 'name = "llm"' in t
