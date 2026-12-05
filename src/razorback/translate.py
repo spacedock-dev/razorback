@@ -180,8 +180,8 @@ def _build_agent_config(
             # Harbor 0.28 accepts a native Codex config object (base_url, wire_api, supports_websockets).
             # Harbor 0.28 reads the native Codex config from a file path (not an inline JSON string).
             cfg_dir = Path(tempfile.mkdtemp(prefix="rk-codex-config-"))
-            cfg_path = cfg_dir / "config.json"
-            cfg_path.write_text(json.dumps(spec.agent.config))
+            cfg_path = cfg_dir / "config.toml"
+            cfg_path.write_text(_to_toml(spec.agent.config))
             kwargs["config"] = str(cfg_path)
         agent_cfg = AgentConfig(
             import_path=RAZORBACK_CODEX_IMPORT_PATH,
