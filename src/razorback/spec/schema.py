@@ -6,6 +6,7 @@ import re
 from pathlib import Path
 from typing import Annotated, Literal, Union
 
+from typing import Any
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
@@ -55,6 +56,9 @@ class CodexAgentBlock(BaseModel):
     model_config = ConfigDict(extra="forbid")
     kind: Literal["codex"]
     model: str = "gpt-5.5"
+    # Native Codex config (inline object): model_provider settings such as base_url,
+    # wire_api="responses" and supports_websockets=false for proxy routes.
+    config: dict[str, Any] | None = None
     sampling: SamplingBlock = Field(default_factory=SamplingBlock)
     reasoning_effort: str | None = None
     reasoning_summary: str | None = None

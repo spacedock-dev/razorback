@@ -1,4 +1,5 @@
 import json
+import os
 from copy import deepcopy
 
 import pytest
@@ -23,9 +24,13 @@ def test_study_and_host_limits():
     assert "host slots" in ledger.admit(
         "v0", "r", host.model_copy(update={"occupied": 1})
     )
-    ledger.finish("alpha", "r", {}, {}, cost=None)
+    ledger.finish(
+        "alpha", "r", {}, {"reasoning_output_tokens": 0}, cost=None, receipt_id="first"
+    )
     assert ledger.admit("v0", "r", host) is None
-    ledger.finish("v0", "r", {}, {}, cost=1)
+    ledger.finish(
+        "v0", "r", {}, {"reasoning_output_tokens": 0}, cost=1, receipt_id="second"
+    )
     assert "trial" in ledger.admit("alpha", "r", host)
     for changes, reason in [({"slots": 1}, "study slots"), ({"max_usd": 1}, "spend")]:
         ledger = Ledger(p.model_copy(update=changes))
@@ -39,8 +44,13 @@ def test_stops_are_scoped():
 
     def event(arm, route, **obs):
         assert ledger.admit(arm, route, host) is None
-        ledger.finish(arm, route, {"effort": "high"}, obs, cost=1)
+        obs.setdefault("reasoning_output_tokens", 0)
+        ledger.finish(
+            arm, route, {"effort": "high"}, obs, cost=1, receipt_id=str(ledger.admitted)
+        )
 
+    event("a", "r", responses=0, effort="high")
+    event("a", "r", responses=1, effort="high")  # positive resets the same route
     for arm in ("a", "b"):
         event(arm, "r", responses=0, effort="high")
     event("a", "r", effort="high")  # unknown breaks consecutiveness
@@ -122,9 +132,11 @@ def run_pilot(declaration, monkeypatch, tmp_path):
 
     path, data = declaration
     host = tmp_path / "host.json"
+    monkeypatch.setenv("RK_HOST_BOOKING_DIR", str(tmp_path))
     host.write_text(
         json.dumps(
             dict(
+                host=os.uname().nodename,
                 slots=2,
                 occupied=1,
                 min_disk_gb=0,
@@ -226,6 +238,30 @@ def test_turn_context_and_response_counts_are_observations(tmp_path):
     assert codex_evidence(tmp_path)["responses"] == 1
 
 
+@pytest.mark.parametrize(
+    "item, expected",
+    [
+        ({"type": "web_search_call", "status": "completed"}, 1),
+        ({"type": "unrecognized_item"}, None),
+        ({"type": "message", "role": "user"}, 0),
+    ],
+)
+def test_completed_native_response_evidence(tmp_path, item, expected):
+    from razorback.spec.matrix_run import codex_evidence
+
+    events = [
+        ("turn_context", {"model": "m"}),
+        ("response_item", item),
+        ("event_msg", {"type": "task_complete"}),
+    ]
+    (tmp_path / "rollout-1.jsonl").write_text(
+        "\n".join(
+            json.dumps(dict(type=kind, payload=payload)) for kind, payload in events
+        )
+    )
+    assert codex_evidence(tmp_path).get("responses") == expected
+
+
 def test_reconciliation_only_accepts_actual_revision_and_declared_source_cells():
     parent = {
         "study": "s",
@@ -297,7 +333,9 @@ def test_override_endpoint_requires_comparable_evidence(
     data["attempts"] = 2
     data["policy"]["require_telemetry"] = required
 
-    _, run = run_pilot("endpoint", held=required)
+    _, run = run_pilot(
+        "endpoint", held=True
+    )  # Nop control has no effort/tokens on its second admission.
     decisions = [
         json.loads(s) for s in (run / "admissions.jsonl").read_text().splitlines()
     ]
@@ -313,3 +351,41 @@ def test_reward_parse_error_survives_receipt_aggregation(run_pilot):
     index, run = run_pilot("parse")
     rows, _ = from_artifacts(index, [], [run / "receipts.jsonl"])
     assert [r["outcome"] for r in rows] == ["unparsed", "infrastructure"]
+
+
+@pytest.mark.parametrize("saved", [True, False])
+def test_receipt_after_hold(run_pilot, declaration, tmp_path, saved):
+    from razorback.spec.matrix_receipts import from_artifacts
+
+    _, data = declaration
+    data.update(attempts=3, model_artifact="model")
+    data["policy"]["slots"] = 2
+    host = tmp_path / "host.json"
+    host.write_text(json.dumps(dict(json.loads(host.read_text()), occupied=0)))
+    index, run = run_pilot("delayed-saved" if saved else "delayed-empty", held=True)
+    rows, _ = from_artifacts(index, [], [run / "receipts.jsonl"])
+    first, trigger, held = sorted(
+        (r for r in rows if r["arm"] == "alpha"), key=lambda r: r["attempt"]
+    )
+    (receipt,) = first["receipts"]
+    assert first["outcome"] == ("timeout-with-model" if saved else "infrastructure")
+    assert (
+        receipt["observed"]["timeout"] == "TimeoutError"
+        and receipt["observed"]["saved_model"] is saved
+    )
+    assert held["outcome"] == "missing" and not held["receipts"]
+    assert (
+        sum(
+            json.loads(l)[1] == "alpha"
+            for l in (run / "submitted.jsonl").read_text().splitlines()
+        )
+        == 2
+    )
+    decisions = [
+        json.loads(l) for l in (run / "admissions.jsonl").read_text().splitlines()
+    ]
+    (stop,) = (d for d in decisions if d["arm"] == "alpha" and d["decision"] == "hold")
+    assert (stop["scope"], stop["trigger_receipt_id"]) == (
+        "arm/route",
+        trigger["receipts"][0]["receipt_id"],
+    )
