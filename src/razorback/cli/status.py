@@ -118,3 +118,54 @@ def status(run_dir: Path = typer.Argument(..., exists=True, file_okay=False), js
     typer.echo(f"  disk: {out['disk_free_gib']} GiB free (floor {FLOOR_GIB}) -> {'ok' if out['disk_ok'] else 'BELOW FLOOR'}")
     for line in out["rk_log_tail"]:
         typer.echo(f"  rk: {line[:160]}")
+
+
+def _provider_response_seen(trial: str) -> bool:
+    """True only on provider-produced items (assistant message, tool call, reasoning) in the live session log."""
+    cid = _sh(["docker", "ps", "-q", "--filter", f"name={trial.lower()}"]).splitlines()[:1]
+    if not cid:
+        return False
+    out = _sh(["docker", "exec", cid[0], "sh", "-c",
+               "cat $(ls /installed-agent/codex-home/sessions/*/*/*/*.jsonl 2>/dev/null | head -1) 2>/dev/null"])
+    for line in out.splitlines():
+        try:
+            r = json.loads(line)
+        except Exception:
+            continue
+        p = r.get("payload") or {}
+        if r.get("type") == "response_item" and p.get("type") in ("function_call", "custom_tool_call", "local_shell_call", "reasoning"):
+            return True
+        if r.get("type") == "response_item" and p.get("type") == "message" and p.get("role") == "assistant":
+            return True
+    return False
+
+
+@status_app.command("watchdog")
+def watchdog(run_dir: Path = typer.Argument(..., exists=True, file_okay=False), seconds: int = typer.Option(180, "--seconds", min=1),
+             stop: bool = typer.Option(False, "--stop", help="remove the stalled trial's container when the watchdog fires")) -> None:
+    """Fail fast on a trial that shows no provider-produced response within --seconds of its start.
+
+    CLI launch, session/thread/turn starts, item.started and reconnect errors do not count. Never fires once a
+    genuine model response is proven; never relaunches.
+    """
+    import time
+    t0 = time.time(); fired = None
+    while time.time() - t0 < seconds + 60:
+        trials = [p for p in run_dir.rglob("model-*__*") if p.is_dir()]
+        for t in trials:
+            if (t / "result.json").is_file():
+                typer.echo(f"watchdog: trial {t.name} already ended"); return
+            if _provider_response_seen(t.name):
+                typer.echo(f"watchdog: OK — provider response seen for {t.name} at {int(time.time() - t0)}s"); return
+        if trials and time.time() - t0 >= seconds:
+            fired = t.name; break
+        if not trials and time.time() - t0 >= seconds:
+            typer.echo(f"watchdog: no trial directory after {seconds}s"); return
+        time.sleep(15)
+    if fired:
+        typer.echo(f"watchdog: FAIL — no provider response for {fired} within {seconds}s (reconnect/setup only)")
+        if stop:
+            cid = _sh(["docker", "ps", "-q", "--filter", f"name={fired.lower()}"]).splitlines()
+            if cid:
+                _sh(["docker", "rm", "-f", cid[0]]); typer.echo(f"watchdog: stopped container {cid[0][:12]}")
+        raise typer.Exit(code=2)
