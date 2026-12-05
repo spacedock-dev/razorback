@@ -83,7 +83,10 @@ def test_harbor_lint_pass_is_not_a_schema_or_executor_pass(declaration):
     )
     assert proc.returncode == 0, (proc.stdout, proc.stderr)
     assert json.loads(proc.stdout) == []
-    # 0.6.6 would silently ignore the separate verifier, changing the treatment.
+    # A typo may not silently revert to the default verifier treatment.
+    config.write_text(
+        config.read_text().replace("environment_mode", "environment_mode_typo")
+    )
     with pytest.raises(ValueError, match=r"(?s)executor.*environment_mode"):
         matrix.freeze(data, path.parent, "pilot", path.parent / "rejected")
     config.write_text(
@@ -92,3 +95,112 @@ def test_harbor_lint_pass_is_not_a_schema_or_executor_pass(declaration):
     with pytest.raises(ValueError, match="unknown schema"):
         matrix.freeze(data, path.parent, "pilot", path.parent / "rejected")
     assert not (path.parent / "rejected").exists()
+
+
+def test_registered_executor(declaration, tmp_path):
+    from typer.testing import CliRunner
+    from razorback.cli import app
+    import yaml
+
+    path, data = declaration
+    task = path.parent / "alpha/model-051/task.toml"
+    task.write_text(
+        'artifacts=["/work"]\n'
+        + task.read_text().replace("[task]", '[task]\nversion="1.0.0"')
+        + '\n[verifier]\nenvironment_mode="separate"\n'
+    )
+    index = matrix.freeze(data, path.parent, "pilot", tmp_path / "one")
+    data["executor"] = "0.28.0"
+    explicit = matrix.freeze(data, path.parent, "pilot", tmp_path / "two")
+    assert index.read_bytes() == explicit.read_bytes()
+    doc = json.loads(index.read_text())
+    assert doc["executor"]["version"] == doc["linter"] == "0.28.0"
+    assert len(doc["executor"]["sha256"]) == 64
+    child = yaml.safe_load(
+        (index.parent / doc["children"]["alpha"]["path"]).read_text()
+    )
+    assert child["provenance"]["harbor_version"] == "0.28.0"
+    result = CliRunner().invoke(app, ["run", str(index), "--explain"])
+    assert result.exit_code == 0, result.output
+    plan = json.loads(result.output)
+    assert set(plan["jobs"]) == {"alpha", "v0"}
+    assert plan["jobs"]["alpha"][0] == dict(
+        task="model-051", attempt=1, verifier="separate", artifacts=["/work"]
+    )
+
+
+@pytest.mark.parametrize(
+    "cause,field",
+    [
+        ("unregistered", "executor"),
+        ("missing", "0.28.0"),
+        ("legacy", "executor.version"),
+        ("invalid", "environment_mode_typo"),
+    ],
+)
+def test_bad_executor_never_publishes(declaration, tmp_path, monkeypatch, cause, field):
+    import sys
+    from typer.testing import CliRunner
+    from razorback.cli import app
+
+    path, _ = declaration
+    if cause == "unregistered":
+        with path.open("a") as f:
+            f.write('executor: "0.27.0"\n')
+    elif cause == "invalid":
+        with (tmp_path / "alpha/model-051/task.toml").open("a") as f:
+            f.write('[verifier]\nenvironment_mode_typo="separate"\n')
+    else:
+        monkeypatch.setenv(
+            "RK_MATRIX_PYTHON",
+            sys.executable if cause == "legacy" else str(tmp_path / "absent"),
+        )
+    output = tmp_path / "bundle"
+    result = CliRunner().invoke(
+        app, ["freeze", str(path), "--subset", "pilot", "--out", str(output)]
+    )
+    assert result.exit_code == 10 and field in result.output, result.output
+    assert not output.exists()
+
+
+def test_swapped_build_before_run(declaration, tmp_path, monkeypatch):
+    import venv
+    from typer.testing import CliRunner
+    from razorback.cli import app
+
+    path, data = declaration
+    index = matrix.freeze(data, path.parent, "pilot", tmp_path / "bundle")
+    # Relocate the provisioned distribution into a private venv (no download).
+    env = tmp_path / ("relocated-executor-" * 8)
+    venv.create(env, with_pip=False)
+    subprocess.run(
+        [
+            "uv",
+            "pip",
+            "install",
+            "--offline",
+            "--python",
+            str(env / "bin/python"),
+            "harbor==0.28.0",
+        ],
+        check=True,
+    )
+    monkeypatch.setenv("RK_MATRIX_PYTHON", str(env / "bin/python"))
+    result = CliRunner().invoke(app, ["run", str(index), "--explain"])
+    assert result.exit_code == 0, result.output
+    with (env / "bin/harbor").open("a") as f:
+        f.write("# different build\n")
+    runs = tmp_path / "no-run"
+    result = CliRunner().invoke(
+        app,
+        [
+            "run",
+            str(index),
+            "--runs-dir",
+            str(runs),
+            "--host-policy",
+            str(tmp_path / "no-host"),
+        ],
+    )
+    assert result.exit_code == 10 and "executor.sha256" in result.output, result.output
+    assert not runs.exists()

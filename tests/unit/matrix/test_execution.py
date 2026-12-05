@@ -112,12 +112,13 @@ def test_receipt_index_membership_not_execution():
 
 @pytest.fixture
 def run_pilot(declaration, monkeypatch, tmp_path):
-    import asyncio
+    import subprocess
     import time
-    from harbor.models.trial.result import TrialResult
-    from harbor.trial.queue import TrialQueue
+    from unittest.mock import patch
+    from typer.testing import CliRunner
+    from razorback.cli import app
+    from pathlib import Path
     from razorback.spec import matrix
-    from razorback.spec.matrix_run import run_matrix
 
     path, data = declaration
     host = tmp_path / "host.json"
@@ -133,31 +134,38 @@ def run_pilot(declaration, monkeypatch, tmp_path):
         )
     )
 
-    def run(result_fields, *, held=False):
+    def run(scenario, *, held=False):
         index = matrix.freeze(data, path.parent, "pilot", tmp_path / "bundle")
-        doc, children = matrix.verified_children(index)
+        doc = json.loads(index.read_bytes())
 
-        async def submit(_, config):
-            trial = config.trials_dir / config.trial_name
-            return TrialResult(
-                task_name=config.task.path.name,
-                trial_name=config.trial_name,
-                trial_uri=trial.as_uri(),
-                task_id=config.task.get_task_id(),
-                task_checksum="test",
-                config=config,
-                agent_info={"name": "fixture", "version": "test"},
-                agent_result={"cost_usd": 1},
-                **result_fields(config, trial),
+        real_run = subprocess.run
+
+        def recording_worker(cmd, **kwargs):
+            if cmd[-1] == "run":
+                cmd = [
+                    *cmd[:-2],
+                    str(Path(__file__).with_name("record_queue.py")),
+                    scenario,
+                    *cmd[-2:],
+                ]
+            return real_run(cmd, **kwargs)
+
+        monkeypatch.setattr(subprocess, "run", recording_worker)
+        with patch("razorback.cli.run._run_canary"):
+            result = CliRunner().invoke(
+                app,
+                [
+                    "run",
+                    str(index),
+                    "--runs-dir",
+                    str(tmp_path / "runs"),
+                    "--host-policy",
+                    str(host),
+                ],
             )
-
-        monkeypatch.setattr(TrialQueue, "submit", submit)
-        job = run_matrix(doc, children, tmp_path / "runs", host)
+        assert result.exit_code == (10 if held else 0), result.output
         if held:
-            with pytest.raises(ValueError, match="admissions held"):
-                asyncio.run(job)
-        else:
-            asyncio.run(job)
+            assert "admissions held" in result.output
         return index, tmp_path / "runs" / data["study"] / doc["digest"]
 
     return run
@@ -166,15 +174,14 @@ def run_pilot(declaration, monkeypatch, tmp_path):
 def test_run_creates_one_job_per_arm_and_reserves_before_submit(declaration, run_pilot):
     _, data = declaration
     data["policy"]["max_trials"] = 1
-    submitted = []
-
-    def result(config, trial):
-        submitted.append(config.task.path.name)
-        return {"verifier_result": {"rewards": {"reward": 0}}}
-
-    _, root = run_pilot(result, held=True)
-    assert all((root / a / "result.json").exists() for a in ("alpha", "v0"))
-    assert submitted == ["model-051"]
+    _, root = run_pilot("reward", held=True)
+    for a in ("alpha", "v0"):
+        assert (root / a / "result.json").exists()
+        cfg = json.loads((root / a / "config.json").read_text())
+        assert cfg["n_concurrent_trials"] == 1 and cfg["retry"]["max_retries"] == 0
+    assert [
+        json.loads(line) for line in (root / "submitted.jsonl").read_text().splitlines()
+    ] == [["0.28.0", "alpha", "model-051"]]
     receipts = [
         json.loads(s) for s in (root / "receipts.jsonl").read_text().splitlines()
     ]
@@ -290,22 +297,7 @@ def test_override_endpoint_requires_comparable_evidence(
     data["attempts"] = 2
     data["policy"]["require_telemetry"] = required
 
-    def result(cfg, trial):
-        if cfg.agent.name != "nop":
-            assert cfg.agent.env["OPENAI_BASE_URL"] == route
-            sessions = trial / "agent/sessions"
-            sessions.mkdir(parents=True)
-            events = [
-                ("session_meta", dict(model_provider="openai")),
-                ("turn_context", dict(model="m", effort="low")),
-                ("response_item", dict(type="function_call")),
-            ]
-            (sessions / "rollout-1.jsonl").write_text(
-                "\n".join(json.dumps(dict(type=k, payload=v)) for k, v in events)
-            )
-        return {}
-
-    _, run = run_pilot(result, held=required)
+    _, run = run_pilot("endpoint", held=required)
     decisions = [
         json.loads(s) for s in (run / "admissions.jsonl").read_text().splitlines()
     ]
@@ -316,25 +308,8 @@ def test_override_endpoint_requires_comparable_evidence(
 
 
 def test_reward_parse_error_survives_receipt_aggregation(run_pilot):
-    from types import SimpleNamespace as NS
-    from harbor.models.trial.result import ExceptionInfo
-    from harbor.verifier.verifier import Verifier, VerifierOutputParseError
     from razorback.spec.matrix_receipts import from_artifacts
 
-    def result(cfg, trial):
-        if cfg.task.path.parent.name == "alpha":
-            reward = trial / "verifier/reward.txt"
-            reward.parent.mkdir(parents=True)
-            reward.write_text("not-a-number")
-            with pytest.raises(VerifierOutputParseError) as exc:
-                Verifier._parse_reward_text(
-                    NS(_trial_paths=NS(reward_text_path=reward))
-                )
-            info = ExceptionInfo.from_exception(exc.value)
-        else:
-            info = ExceptionInfo.from_exception(OSError("disk unavailable"))
-        return dict(exception_info=info)
-
-    index, run = run_pilot(result)
+    index, run = run_pilot("parse")
     rows, _ = from_artifacts(index, [], [run / "receipts.jsonl"])
     assert [r["outcome"] for r in rows] == ["unparsed", "infrastructure"]

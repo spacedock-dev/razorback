@@ -211,15 +211,11 @@ def run_command(
         if isinstance(raw, dict) and str(raw.get("format", "")).startswith(
             "rk.matrix/"
         ):
-            import asyncio
-            from razorback.spec.matrix import verified_children
-            from razorback.spec.matrix_run import run_matrix
+            from razorback.spec.matrix import execute, executor_call, verified_children
 
             doc, children = verified_children(spec_path)
             if explain:
-                typer.echo(
-                    json.dumps({"index_digest": doc["digest"], "cells": doc["cells"]})
-                )
+                typer.echo(json.dumps(execute(doc, children)))
                 return
             if (
                 max_budget_usd_running
@@ -232,8 +228,9 @@ def run_command(
             target = runs_dir or resolve_default_runs_dir()
             if host_policy is None:
                 raise ValueError("--host-policy is required for matrix admission")
+            executor_call("verify", {"doc": doc})
             _run_canary(target.resolve())
-            asyncio.run(run_matrix(doc, children, target, host_policy))
+            execute(doc, children, target, host_policy)
             return
         if (
             isinstance(raw, dict)

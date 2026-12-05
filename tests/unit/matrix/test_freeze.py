@@ -1,10 +1,7 @@
-import asyncio
 import json
-from collections import Counter
 
 import pytest
 import yaml
-from harbor.job import Job
 from typer.testing import CliRunner
 
 from razorback.cli import app
@@ -82,16 +79,12 @@ def test_exact_bundle_and_effective_jobs(declaration, tmp_path):
         doc["parent_hash"] == pilot["parent_hash"] and doc["digest"] != pilot["digest"]
     )
     assert doc["cells"] == json.loads(preview.output)
-    for arm, spec in matrix.verified_children(index)[1].items():
-        from razorback.translate import spec_to_job_config
-
-        config, _ = spec_to_job_config(spec, job_name=arm, jobs_dir=tmp_path / "jobs")
-        job = asyncio.run(Job.create(config))
-        assert config.n_concurrent_trials == 1 and config.retry.max_retries == 0
-        assert Counter(
-            (t.task.path.parent.name, t.task.path.name, t.agent.name)
-            for t in job._trial_configs
-        ) == Counter({(arm, "model-051", "nop"): 2, (arm, "model-053", "nop"): 2})
+    plan = matrix.execute(*matrix.verified_children(index))
+    assert sorted(
+        (arm, t["task"], t["attempt"])
+        for arm, trials in plan["jobs"].items()
+        for t in trials
+    ) == sorted(map(tuple, doc["cells"]))
     for file in [
         index.parent / "variants/alpha/model-051/instruction.md",
         index.parent / doc["children"]["alpha"]["path"],
