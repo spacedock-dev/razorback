@@ -25,6 +25,7 @@ gates:
               application:
                 target-stage: ideation
                 state: consumed
+started: 2026-12-05T01:20:23Z
 ---
 
 # Matrix executor pin
