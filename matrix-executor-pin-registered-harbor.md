@@ -30,26 +30,33 @@ started: 2026-12-05T01:20:23Z
 
 # Matrix executor pin
 
-## Problem
-`src/razorback/spec/matrix.py` pins `EXECUTOR = "0.6.6"` and `LINTER = "0.28.0"`. The registered executor for BrickBench studies is Harbor 0.27.0@fc5ab8e (a pinned uv tool on the hosts), whose task schema (`[task] version`, separate-verifier semantics, `artifacts` at the TOML root) the pilot's task variants carry. A real `rk freeze` of those variants fails with "executor 0.6.6 does not support … task.version … extra_forbidden", so the new run path cannot launch the registered study; running under 0.6.6 or falling back to the chain scripts is prohibited.
+## Problem and methodology
+Matrix freeze validates task TOML using Razorback’s in-process Harbor 0.6.6 model, and matrix run imports that same Job class. The 0.28.0 subprocess today is only a linter. Changing the version label would leave both execution paths wrong.
+
+New parent methodology note: the pilot baseline used Harbor 0.27.0@fc5ab8e; this comparison registers Harbor 0.28.0. Treat the executor change as a difference between studies. Do not rewrite the pilot registration, bundles or results.
 
 ## Proposed approach
-Make the executor an explicit, versioned input of the matrix spec (default = the registered executor revision), resolved to a concrete Harbor binary/uv tool on the host and verified before freeze (schema probe against that exact version); keep the linter pin separate and recorded. Simplest alternative rejected: editing the constant to 0.27.0 — it would hide the version dependency and break the 0.6.6 tasks that still exist.
+- Add a matrix-only `executor` input defaulting to `0.28.0`; accept that registered release only for now. Resolve it to an isolated host environment, not an arbitrary command in the declaration. Provision with `uv tool install --python 3.12 'harbor==0.28.0'` or a dedicated venv with `python -m pip install 'harbor==0.28.0'`. Never upgrade `rk`’s locked environment.
+- Before freeze writes output, ask the selected environment for Harbor’s actual distribution version and executable identity and parse the variants with its TaskConfig. Persist the resolved release and a verifiable binary/build fingerprint in the hashed index, propagate the release to child provenance, and keep linter provenance distinct. Avoid treating an absolute cache path as an identity; normalize any launcher shebang before hashing so equivalent installs can relocate.
+- Resolve and check the frozen identity again before explain or run. Use the selected interpreter for both JobConfig construction and the actual matrix Job/queue boundary; keep the existing admission/receipt checks. Explain stops after planning, before any submit. No fallback to ambient Harbor or the chain scripts.
 
 ## Risk evidence
-Read-only probe done (plan friction log, item 6): freeze under 0.6.6 refuses the pilot variants; preview counts are unaffected. Exercise: a throwaway freeze of the stand-in spec against the 0.27.0 uv tool must succeed and `rk run --explain` must translate with separate-verifier semantics and no dispatch.
+`uv tool list` reported no permanent installation here. `uv tool run --offline --python 3.12 --from harbor==0.28.0 harbor --version` returned `0.28.0` from the uv cache. Under the same tool environment, `TaskConfig.model_validate(tomllib.load(...), extra="forbid")` on the host’s `tasks-studfleet-bare/model-052/task.toml` returned task version `1.0.0`, verifier mode `SEPARATE` and root artifacts `['/work']`. This is schema evidence, not a completed matrix run. A fresh host must provision the release first; the proof fixture must not depend on `/tmp/dsync`.
 
 ## Expected surface and tolerance
-Estimate: +80–150 lines across `spec/matrix.py`, `matrix_harbor_check.py`, the spec schema and tests. Semantics: none for Harbor; the matrix bundle records the executor revision.
+Estimate 100–180 changed production lines (±50), principally `spec/matrix.py` (Comparison, freeze, index and child verification), `spec/matrix_harbor_check.py` or one adjacent isolated worker, `spec/matrix_run.py` and `cli/run.py` (plan/execute boundary). Add roughly 60–110 lines (±30) under `tests/unit/matrix/`. Keep the project dependency lock and single-arm translator unchanged. No new scheduler, admission policy or live canary.
 
 ## Acceptance criteria
-**AC-1 — The executor is a recorded spec input.** Verified by: a matrix spec without an executor field freezes against the registered default, and the bundle records the executor revision and binary identity.
-**AC-2 — Pilot-shaped variants freeze under the registered executor.** Verified by: the plan's stand-in spec freezes without the task.version error; `rk run --explain` shows one JobConfig per arm with separate verifier and root artifacts, and dispatches nothing.
-**AC-3 — A mismatched executor refuses before compute.** Verified by: pointing the spec at an executor that lacks the task schema refuses with the named field, exit 10, no bundle.
-**AC-4 — 0.6.6 tasks still work.** Verified by: the existing unit suite for single-arm freeze/translate passes unchanged.
+**AC-1 — Matrix registration is explicit and reproducible (offline).** Verified by: freeze the same local fixture with omitted and explicit `0.28.0`; both select the same release, fingerprint and child provenance; relocating an equivalent install does not change identity. Linter remains separately recorded.
+
+**AC-2 — The registered executor owns planning and submission (offline).** Verified by: freeze a two-arm pilot-shaped fixture and explain it with ambient Harbor 0.6.6; observe one 0.28.0 JobConfig per arm, separate verifier mode and root artifacts, zero submits. Drive the same run path with a recording queue instead of compute; assert the executor’s version and the admitted trial identities at submit.
+
+**AC-3 — Missing, wrong or incompatible executors fail closed (offline).** Verified by: exercise missing installation, wrong version and invalid task field at freeze (exit 10, actionable version or field, no bundle); swap the recorded build before run and assert refusal before admission or submission.
+
+**AC-4 — Legacy single-arm execution stays on 0.6.6 (offline).** Verified by: existing single-arm freeze/translate tests pass unchanged in the locked project environment, with no modern executor provisioned on that path.
 
 ## Test plan
-Unit tests with a fake executor probe; one offline freeze/explain against the 0.27.0 uv tool on the host; no paid run.
+Use a repo-owned local stand-in with `[task].version`, a separate verifier and root `artifacts`; assert real probe/JobConfig behavior in the exact provisioned release. Use small fakes only for negative identity cases and the final queue boundary. Run focused matrix and legacy freeze/translate tests with `uv run pytest`, then the full suite. All ACs are offline; no interactive AC or paid dispatch.
 
 ## Out of scope
 Changing Harbor; chain-script fallback; the canary itself.
@@ -59,3 +66,14 @@ Arms matrix freeze (merged 67ec80d); the parent plan's live run.
 
 ### Feedback Cycles
 - Cycle 1: CL 2026-12-05 — register Harbor 0.28.0 as the executor (not 0.27.0); the pilot baseline ran on 0.27.0@fc5ab8e, recorded as a methodology note on the new parent; a1 stopped, a2 dispatched with the corrected scope.
+
+## Stage Report: ideation
+
+- DONE: Inline plan, expected surface, acceptance criteria and test plan.
+  AC-1 through AC-4 specify offline evidence for identity, execution routing, refusal and legacy isolation; no separate plan file.
+- DONE: Read-only host probe of the registered release.
+  The uv-cached 0.28.0 model parsed a real separate-verifier variant with root artifacts; the pilot release is documented only as historical methodology.
+
+### Summary
+The new matrix parent registers Harbor 0.28.0 for freeze, explain and run. No runtime code or pilot artifacts changed at ideation.
+The state commit is local: push to origin failed with SSH public-key authentication denied.
