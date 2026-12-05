@@ -13,7 +13,7 @@ import typer
 import yaml
 
 from razorback.agents.seal import compute_sealed_hash
-from razorback.errors import RazorbackError
+from razorback.errors import ExitCode, RazorbackError
 from razorback.provenance.provenance_yaml import (
     refuse_if_any_unresolved,
     write_provenance_yaml,
@@ -35,7 +35,11 @@ from razorback.spec.parse import parse_spec_file
 def freeze_command(
     spec_path: Path = typer.Argument(..., exists=True, dir_okay=False, readable=True),
     out: Path | None = typer.Option(
-        None, "--out", help="Frozen spec path. Default: <spec>.frozen.yaml."
+        None, "--out", help="Frozen spec path, or a new bundle directory for a matrix."
+    ),
+    subset: str = typer.Option("full", "--subset", help="Named matrix selection."),
+    preview: bool = typer.Option(
+        False, "--preview", help="Print matrix cells without materializing tasks."
     ),
     allow_missing: bool = typer.Option(
         False, "--allow-missing", help="Write even with unresolved fields."
@@ -43,7 +47,23 @@ def freeze_command(
 ) -> None:
     """Resolve every dynamic input in the spec and write spec.frozen.yaml + provenance.yaml."""
     try:
+        raw = yaml.safe_load(spec_path.read_text())
+        if isinstance(raw, dict) and "arms" in raw:
+            from razorback.spec import matrix
+
+            raw = matrix.load_declaration(spec_path)
+            if preview:
+                typer.echo(matrix.stable(matrix.resolve(raw, subset)).decode())
+            else:
+                bundle = out or spec_path.with_suffix(f".{subset}.matrix")
+                typer.echo(matrix.freeze(raw, spec_path.parent, subset, bundle))
+            return
+        if subset != "full" or preview:
+            raise ValueError("--subset and --preview require a matrix declaration")
         spec = parse_spec_file(spec_path)
+    except (OSError, ValueError, yaml.YAMLError) as exc:
+        typer.echo(f"SpecError: {exc}", err=True)
+        raise typer.Exit(ExitCode.SPEC_ERROR)
     except RazorbackError as exc:
         typer.echo(f"{type(exc).__name__}: {exc}", err=True)
         raise typer.Exit(exc.exit_code)
