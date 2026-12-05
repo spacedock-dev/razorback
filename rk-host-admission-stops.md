@@ -48,6 +48,7 @@ gates:
                 target-stage: implementation
                 state: consumed
 started: 2026-12-05T00:40:42Z
+worktree: /home/exedev/razorback-refit/.worktrees/spacedock-ensign-rk-host-admission-stops
 ---
 # rk run: host admission and stop lines from structured trial data (pilot chain inheritance)
 
