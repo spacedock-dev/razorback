@@ -97,3 +97,19 @@ Arms matrix freeze (merged 67ec80d); the parent plan's live run.
 ### Summary
 The new matrix parent registers Harbor 0.28.0 for freeze, explain and run. No runtime code or pilot artifacts changed at ideation.
 The state commit is local: push to origin failed with SSH public-key authentication denied.
+
+## Stage Report: implementation
+
+- DONE: TDD deliverable: registered executor input, host probe, frozen identity and child provenance.
+  `test_registered_executor` initially failed on 0.6.6 rejecting `task.version` and `verifier.environment_mode`; it now freezes byte-identical default/explicit bundles and checks child provenance and the separate verifier with `/work` artifacts in the two-arm explain plan.
+- DONE: Use the registered executor for planning and submission, preserving admission checks.
+  `test_run_creates_one_job_per_arm_and_reserves_before_submit` drives `rk run` with a recording queue: both arm jobs exist, but only `0.28.0 / alpha / model-051` reaches submit under a one-trial limit; the second arm has a hold decision and no receipt.
+- DONE: Refuse missing, wrong or incompatible executors before publishing or admitting.
+  `test_bad_executor_never_publishes` checks exit 10 and no bundle for four refusal cases; `test_swapped_build_before_run` explains from a relocated installation, modifies its launcher, then observes `executor.sha256`, exit 10 and no runs directory.
+- DONE: Keep the 0.6.6 single-arm path unchanged; run the full unit suite.
+  With `RK_MATRIX_PYTHON=/nonexistent`, 12 single-arm freeze/translation tests passed; offline `uv run --frozen pytest -q tests/unit` returned 826 passed, with only the two base failures (`test_matrix_specs_carry_query_mode_batch`, `test_rk_research_new_creates_scaffold_tree`).
+- DONE: Atomic commits; clean worktree.
+  Deliverable `9d54b51` is committed on the assigned branch with a clean worktree; no lockfile, single-arm translator, pilot artifacts or workflow history changed.
+
+### Summary
+Matrix freeze, explain and run use isolated Harbor 0.28.0, identified by distribution version and a relocation-independent digest of the package and launcher. Testing moved existing queue scenarios into a subprocess fixture rather than mocking the executor; production diff is +231/-98 lines, tests +226/-83, larger than estimated with AC unchanged. State is committed locally; the origin is unavailable from this worker (SSH public-key authentication denied).
