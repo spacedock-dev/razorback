@@ -25,6 +25,7 @@ gates:
               application:
                 target-stage: ideation
                 state: consumed
+started: 2026-12-05T00:40:47Z
 ---
 # rk runs aggregate and diff over Harbor run dirs (BrickBench arms)
 
