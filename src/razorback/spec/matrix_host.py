@@ -38,11 +38,11 @@ def book_trial(path, runs_dir, ledger, arm, route, identity):
             ):
                 return None, "host identity or current policy differs"
             managed = sum(name.startswith("trial-") for name in os.listdir(root))
-            pilot = p.host == "studfleet-claude"
+            # The host policy file governs (CL sets slots per host); no host-specific cap is baked into code.
             host = Host(
-                slots=min(p.slots, 2) if pilot else p.slots,
+                slots=p.slots,
                 occupied=p.occupied + managed - ledger.running,
-                min_disk_gb=max(p.min_disk_gb, 5) if pilot else p.min_disk_gb,
+                min_disk_gb=max(p.min_disk_gb, 5),
                 max_load=p.max_load,
                 disk_gb=shutil.disk_usage(runs_dir).free / 1e9,
                 load=os.getloadavg()[0],
