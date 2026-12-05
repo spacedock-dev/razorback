@@ -44,6 +44,14 @@ gates:
               application:
                 target-stage: implementation
                 state: consumed
+        - id: gate:32enbkc4qvssn9gpx9z7ftg4:validation
+          stage: validation
+          attempts:
+            - id: gate-attempt:32enbkc4qvssn9gpx9z7ftg4-validation-1
+              briefing:
+                id: briefing:32enbkc4qvssn9gpx9z7ftg4:validation:attempt-1:revision-1
+                digest: sha256:c10d7874c9ad67a5b8564efb450280404640f0ee97bb4557721ba2581ec0f984
+                room-ref: '@review/validation/briefing-1'
 started: 2026-12-05T01:20:23Z
 worktree: /home/exedev/razorback-refit/.worktrees/spacedock-ensign-matrix-executor-pin-registered-harbor
 ---
