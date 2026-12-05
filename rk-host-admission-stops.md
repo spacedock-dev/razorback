@@ -101,3 +101,22 @@ Frozen matrix and one-job-per-arm queue boundary (shipped on main).
 Design changes are confined to host-wide booking and evidence/hold semantics at submission and completion. All five end-state properties have offline proofs; no pilot run, implementation or retry was commissioned.
 
 Publication note: state commit is local; batch-mode push to `origin spacedock-state/dev` was denied (SSH public key). The pre-existing main-checkout `uv.lock` modification was left untouched.
+
+## Stage Report: implementation
+
+- DONE: TDD deliverable per the approved design.
+  Red tests in `4980eae` failed on missing host booking and evidence semantics; implementation and queue-boundary proofs are in `da3a302` on `rk-host-admission-stops`.
+- DONE: Host-wide booking with shared slots including external occupancy; failed live probes and study caps do not spend reservations.
+  `test_last_slot_race` admits exactly one independent process using copied policies for the last slot and re-admits after release; `test_live_probe`, `test_pilot_floor_and_ceiling_do_not_leak_to_other_hosts` and `test_study_and_host_limits` discriminate expiry, probe failure, floor equality, host identity/limits and study limits.
+- DONE: Zero-response stop only on two consecutive distinct proven zero-response trials per arm/route.
+  `test_stops_are_scoped`, `test_duplicate_terminal_observations` and the rollout parser test reject cross-key accumulation, duplicate decrements, streaks surviving positive/unknown evidence, and zero inferred from a truncated rollout.
+- DONE: Effort and reasoning-token provenance with unknown = review.
+  `test_terminal_provenance` ignores misleading adapter metadata, distinguishes consistent and conflicting turn contexts, and tests zero, positive and unknown trajectory reasoning tokens with either telemetry setting; endpoint regression tests preserve the distinction between provider and route.
+- DONE: Holds leave running work alone and explain scope.
+  `test_receipt_after_hold` delays one registered queue submission across another's review hold; it asserts exactly two alpha submits, the triggering receipt ID on the refused third cell, and original timeout-with-model versus infrastructure receipts according to actual artifact presence, through existing reconciliation.
+- DONE: Full unit suite green except the two base failures; atomic commits; clean worktree.
+  `uv run --frozen pytest -q tests/unit` at `da3a302`: 849 passed; only `test_matrix_specs_carry_query_mode_batch` and `test_rk_research_new_creates_scaffold_tree` failed. Removed the test-generated lockfile rewrite; `git status --short` empty, `git diff --check 98462d1..HEAD` clean.
+
+### Summary
+
+The operator provisions one booking root for every launcher on a host; ambiguous reservations survive crashes for manual reconciliation. The study ledger and receipt aggregator are reused, with no scheduler, retry or scoring changes (7 files, 638 changed lines versus 295–555 estimated, inside the 30% tolerance). Split-root state is committed locally; this worker has no authenticated SSH access to origin.
