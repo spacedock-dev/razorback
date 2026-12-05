@@ -1,6 +1,6 @@
 ---
 title: "Matrix freeze/run: route through the registered Harbor executor (0.27.0@fc5ab8e) instead of the hard-coded 0.6.6"
-status: implementation
+status: validation
 source: "CL/manager 2026-12-05 (161950da): live blocker found in the offline dry run of plan parent-deepseek-compact-ffi-4-36-model-051-060"
 id: 32enbkc4qvssn9gpx9z7ftg4
 gates:
