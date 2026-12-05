@@ -25,6 +25,14 @@ gates:
               application:
                 target-stage: ideation
                 state: consumed
+        - id: gate:0zwz5n9d3q1qe2x8j09sb9r7:ideation
+          stage: ideation
+          attempts:
+            - id: gate-attempt:0zwz5n9d3q1qe2x8j09sb9r7-ideation-1
+              briefing:
+                id: briefing:0zwz5n9d3q1qe2x8j09sb9r7:ideation:attempt-1:revision-1
+                digest: sha256:014ec54900b7fc3867a7fbdc8830b0dcb51a5145ddc110d4f51928f7815e5c72
+                room-ref: '@review/ideation/briefing-1'
 started: 2026-12-05T00:40:47Z
 ---
 # rk runs aggregate and diff over Harbor run dirs (BrickBench arms)

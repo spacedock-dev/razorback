@@ -1,0 +1,15 @@
+{
+  "type": "Briefing",
+  "version": "1",
+  "id": "briefing:0zwz5n9d3q1qe2x8j09sb9r7:ideation:attempt-1:revision-1",
+  "question": "Approve the ideation design for rk runs aggregate/diff (re-scoped against receipts.py) and dispatch implementation?",
+  "artifacts": [
+    {
+      "id": "artifact:0zwz5n9d3q1qe2x8j09sb9r7:ideation:attempt-1:revision-1:item-1",
+      "uri": "git-root://state/77fe71abc7b9eb872bc6fe098d46d1792226f822/rk-runs-aggregate-brickbench.md",
+      "rev": "sha256:c693f448fe779544c96c609db715ecfaa31ef1ec473f0e2306dae5e6f73b7388",
+      "mediaType": "text/markdown",
+      "summary": "The design adds reporting over existing reconciliation, not another execution or admission path. Offline checks cover identity, metrics and failure semantics; the retained pilot replay and Studfleet crosswalk are explicit acceptance depende"
+    }
+  ]
+}
