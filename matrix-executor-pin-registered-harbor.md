@@ -14,6 +14,17 @@ gates:
                 id: briefing:32enbkc4qvssn9gpx9z7ftg4:backlog:attempt-1:revision-1
                 digest: sha256:e026bc81eb8ee46fbf416550968d358c55a7d124f706f3d8ef452d29d108b646
                 room-ref: '@review/backlog/briefing-1'
+              resolution:
+                type: Resolution
+                id: resolution:spacedock:32enbkc4qvssn9gpx9z7ftg4:backlog:1
+                briefing: briefing:32enbkc4qvssn9gpx9z7ftg4:backlog:attempt-1:revision-1
+                by: person:captain
+                at: "2026-12-05T01:20:15.243812849Z"
+                decision: approve
+                reason: 'CL in chat: ''Inline'' (approve; tiny task, inline plan; executor = registered 0.27.0@fc5ab8e unless changed)'
+              application:
+                target-stage: ideation
+                state: pending
 ---
 
 # Matrix executor pin
