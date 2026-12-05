@@ -68,4 +68,4 @@ Production: `cli/runs.py` (+50–90 lines), new `runs/matrix_report.py` and Bric
 
 ### Summary
 
-The design adds reporting over existing reconciliation, not another execution or admission path. Offline checks cover identity, metrics and failure semantics; the retained pilot replay and Studfleet crosswalk are explicit acceptance dependencies.
+The design adds reporting over existing reconciliation, not another execution or admission path. Offline checks cover identity, metrics and failure semantics; the retained pilot replay and Studfleet crosswalk are explicit acceptance dependencies. State push refused (GitHub SSH public-key authentication); commit is local.

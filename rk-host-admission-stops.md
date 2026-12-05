@@ -30,16 +30,51 @@ started: 2026-12-05T00:40:42Z
 # rk run: host admission and stop lines from structured trial data (pilot chain inheritance)
 
 ## Problem
-The DeepSeek pilot chain scripts carry host admission and stop rules that rk must inherit or lose at cutover: a stray host process corrupted five trials; a misplaced artifacts line lost builds; a broken effort parse produced false stops.
+
+At pilot cutover, two independent studies on the same worker must not both book its last slot. A broken effort parser must not turn missing telemetry into a claim that the model ignored its setting. Both mistakes affect which trials are comparable. The stop action is to refuse **new** matching submissions, not to cancel trials or fill holes in the frozen index.
+
+## Risk evidence (read-only probe, main 67ec80d)
+
+- `uv run --frozen --no-sync pytest -q -p no:cacheprovider tests/unit/matrix/test_execution.py`: 10 passed. In particular, the current ledger already checks trial/spend reservations, local concurrency, external occupancy, disk and load; `test_stops_are_scoped` already distinguishes `(arm, route)` streaks and arm mismatches. `codex_evidence` already reads turn context and distinguishes a complete zero-response rollout from a truncated one. Keep the F1 distinction: provider identity alone is not evidence of a custom endpoint.
+- Tested `host_capacity` without launching jobs: in a temporary runs directory, write identical valid snapshots A and B (`slots=2`, `occupied=0`, `min_disk_gb=0`, future expiry); hold `host_capacity(A, dir)` and enter again with A, then B. Reasons were `None | host admission lease busy | None`. The whole-trial lock serializes users of one pathname but a copied snapshot bypasses it. Neither is a two-slot host booking policy.
+- `observation` in `matrix_run.py` seeds effort from adapter metadata, and `Ledger.finish` gates absent effort on `require_telemetry`. Neither establishes the required pilot review hold independent of that flag. Trajectory reasoning tokens are not currently recorded. The matrix validation `receipts.py` control already demonstrates timeout-with-model, infrastructure, unparsed and missing outcomes; reuse `matrix_receipts.py`, not a parallel importer.
+
+## Proposed approach
+
+1. Bind every participating runner on a physical worker to one operator-provisioned host booking directory, independent of spec, snapshot path, job and runs directory. Require a matching host identity and fail closed on missing/stale/unreadable policy, occupancy, load or disk samples. `studfleet-claude` has **2 slots** and **5 decimal GB free** as the floor (exactly 5 is admissible); other hosts supply their own policy. Do not silently default to the pilot host. Where both study and host constrain an admission, require both; no study override can relax a host limit.
+2. Replace the snapshot-path whole-trial lock with atomic check-and-book under a short host-wide lock. Track unique trial reservations until completion; occupancy = other monitored work (explicitly excluding managed reservations) + all live reservations on this host. Feed the existing ledger other occupancy excluding its own `running` to avoid double counting. Reserve only on admission; release after receipt, not on another trial's hold. An ambiguous post-crash reservation remains occupied for operator reconciliation, never reclaimed by age alone. No scheduler rewrite or parallelization inside one matrix job. Rejected simpler alternative: raise `slots` in the snapshot and keep the file lock. The probe shows that either the second slot stays unusable or independent paths bypass the cap.
+3. Keep the existing per-study `(arm, route)` counter in completion order. Consume each terminal observation once. Positive or unknown breaks consecutiveness; two proven zero-response completions hold that route only. A missing/truncated rollout, zero tokens, verifier output and requested settings cannot prove zero responses. Compare requested effort only to unambiguous session `turn_context.payload.effort`: confirmed difference holds the arm across its routes; absent, conflicting or unreadable evidence records unknown and holds the route for review. Read `trajectory.final_metrics.extra.reasoning_output_tokens` separately: preserve an explicit integer including 0; absent/invalid is unknown and requires route review, not a confirmed mismatch. Never infer effort or response count from reasoning tokens. Preserve provider/endpoint handling.
+4. Record triggering receipt identity, reason and affected scope (host, study, arm or arm/route) with the admission decision. Holds gate the next matching submission; running trials complete and keep their original receipt, timeout detail and saved-model flag. No retry, replacement or synthetic receipt for a held cell. Keep existing outcome vocabulary, including `timeout-with-model`; keep timeout evidence separate from file presence for a timeout without a model.
+
+## Expected surface and tolerance
+
+Estimate changed lines, not quotas: `src/razorback/spec/matrix_run.py` 60–110 (booking boundary, observation, decisions); one host-booking helper 70–130; `matrix_admission.py` 10–35 (typed reason/scope, evidence-only review); host policy example/operator docs 25–50; `tests/unit/matrix/` 130–230. Allow ±30% or a different helper split. No new daemon, DB service, judge policy, scoring contract or receipt taxonomy. Host provisioning and policy visibility across processes are deployment prerequisites; if launchers cannot share a host root, return to design rather than falling back to per-run locks.
 
 ## Acceptance criteria
-- Booking policy is per host, not a universal default: studfleet-claude = concurrency 2, stop new trials under 5 GB free, refuse when a host-load check fails. Stop lines from structured data only: two consecutive trials with zero model responses stop the run; a session turn_context effort other than the requested one stops the run. Actual effort is captured from turn_context; missing telemetry is recorded as unknown, never as zero (the route reports zero reasoning tokens). Imported timed-out trials keep both the timeout and the saved-artifact state. No silent retries; no automatic replacement of failed or missing trials.
+
+- AC-1 (offline): Distinct jobs/studies on one host share slots, including external occupancy; independent hosts do not. The tighter study or host limit wins. **Verified by:** race independent processes with copied snapshots for one remaining slot; exactly one admits, with capacity restored only on release.
+- AC-2 (offline): Host-specific disk/load/health checks and existing study caps refuse new work without consuming reservations. **Verified by:** two host policies, just below/at the 5 GB floor, exceeded load and failed probe, expired snapshot, exhausted study budget/trial cap; assert both decision and unchanged occupancy.
+- AC-3 (offline): Only two consecutive, distinct, proven zero-response trials on the same arm/route trigger its zero stop. **Verified by:** interleave keys, inject duplicate finish, positive and unknown counts, and assert which subsequent submissions reach the queue.
+- AC-4 (offline): Actual effort and reasoning tokens retain independent provenance. Unknown evidence yields review, never an arm mismatch. **Verified by:** compare xhigh/matching, low/mismatching, missing and conflicting turn contexts against present 0, positive and absent trajectory metrics, including misleading adapter metadata. Check receipt values and reason/scope, with telemetry flag off as well as on.
+- AC-5 (offline): A new hold leaves running work alone, explains what it blocks and leaves unsubmitted cells missing. **Verified by:** delay one admitted result across a hold, complete it with a timeout and saved artifact, then reconcile the original receipts. Assert no cancel, extra submit, replacement receipt or relabeling; repeat without saved artifact.
 
 ## Test plan
-Unit tests on the stop-line reducer over session fixtures (xhigh vs other, missing effort, zero-response streak); disk and load guards tested with mocked stat; pilot run dirs read-only as fixtures.
 
-## Out of scope
-Universal concurrency defaults; judge-side decisions.
+Use anonymous temporary host roots and independent subprocesses synchronized at booking (AC-1); inject filesystem/load readings and clock into the existing pre-submit check (AC-2). Drive prepared Harbor results, minimal JSONL rollouts and trajectory JSON through observation → ledger → queue spy, checking both raw receipt values and downstream admission (AC-3/4). Use a blocked fake submission and the existing receipt aggregator for AC-5; include missing, unparsed and infrastructure controls from `receipts.py`. Run `uv run pytest tests/unit/matrix` including existing provider-only/endpoint regressions. No live credentials or pilot data required. All ACs are offline; optional operator inspection of a real host policy is not a proof dependency.
 
 ## Depends on
-Matrix freeze task (runs under these rules).
+
+Frozen matrix and one-job-per-arm queue boundary (shipped on main).
+
+## Stage Report: ideation
+
+- DONE: Design in the entity body, re-scoped against what already shipped on main (commit 67ec80d).
+  AC-1 through AC-5 specify queue-visible proofs; the proposed approach retains ledger limits, rollout reducer and receipt reconciliation.
+- DONE: Record probe evidence in the entity; no production code.
+  The nested lease probe exposed both same-path serialization and copied-path bypass; the 10 existing execution tests establish the baseline, not proof of the proposed changes.
+
+### Summary
+
+Design changes are confined to host-wide booking and evidence/hold semantics at submission and completion. All five end-state properties have offline proofs; no pilot run, implementation or retry was commissioned.
+
+Publication note: state commit is local; batch-mode push to `origin spacedock-state/dev` was denied (SSH public key). The pre-existing main-checkout `uv.lock` modification was left untouched.
