@@ -70,6 +70,17 @@ gates:
                 id: briefing:ydjrh5t8af8vw7eqd4ttq183:validation:attempt-1:revision-1
                 digest: sha256:399489be0f6a43537e3ae79de37e545341afd3d73b5dedfef1f0a4441d8e124e
                 room-ref: '@review/validation/briefing-1'
+              resolution:
+                type: Resolution
+                id: resolution:spacedock:ydjrh5t8af8vw7eqd4ttq183:validation:1
+                briefing: briefing:ydjrh5t8af8vw7eqd4ttq183:validation:attempt-1:revision-1
+                by: person:captain
+                at: "2026-12-05T00:30:39.960463482Z"
+                decision: approve
+                reason: 'CL in chat: ''approve both'' (validation gates, cycle 2, fresh re-reviews PASSED)'
+              application:
+                target-stage: done
+                state: pending
 started: 2026-12-04T21:33:44Z
 worktree: /home/exedev/razorback-refit/.worktrees/spacedock-ensign-task-variant-contract-validation
 ---
