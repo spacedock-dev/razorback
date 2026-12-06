@@ -27,6 +27,8 @@ def test_four_admitted_fifth_refused_by_shared_booking(tmp_path, monkeypatch):
     policy = book / "host.json"
     monkeypatch.setenv("RK_HOST_BOOKING_DIR", str(book))
     monkeypatch.setattr(matrix_host.shutil, "disk_usage", lambda p: type("U", (), {"free": 20 * GIB})())
+    # Exercise the slot cap, not this machine's instantaneous load.
+    monkeypatch.setattr(matrix_host.os, "getloadavg", lambda: (0.0, 0.0, 0.0))
     ledger = Ledger(Policy(max_trials=99, max_usd=99, reserve_usd=1, slots=4))
     results = []
     for i in range(5):

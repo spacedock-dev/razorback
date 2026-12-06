@@ -39,13 +39,17 @@ def _common_kwargs(workflow: Path) -> dict:
     )
 
 
-def test_codex_runtime_dispatch_constructs_inner_agent(tmp_path):
+def test_codex_runtime_dispatch_constructs_inner_agent(tmp_path, monkeypatch):
     """PKG-26: runtime=codex dispatches through the canonical adapter to Harbor Codex."""
     logs_dir = _make_harbor_run_dir(tmp_path, "codex-smoke__abc1234")
     workflow = tmp_path / "solver"
     workflow.mkdir()
     (workflow / "README.md").write_text("## Stages\n- model\n")
 
+    # This test constructs the agent; it doesn't install a plugin or contact a provider.
+    plugin = tmp_path / "spacedock-plugin"
+    plugin.mkdir()
+    monkeypatch.setenv("RAZORBACK_SPACEDOCK_PLUGIN_DIR", str(plugin))
     kw = _common_kwargs(workflow)
     kw.update(
         runtime="codex",
@@ -64,7 +68,8 @@ def test_codex_runtime_dispatch_constructs_inner_agent(tmp_path):
 
     assert inner.__class__.__name__ == "RazorbackCodex"
     assert inner.model_name == "gpt-5.1-codex"
-    assert getattr(inner, "_flag_kwargs", {})["reasoning_effort"] == "high"
+    assert inner.options.reasoning_effort == "high"
+    assert "model_reasoning_effort=high" in inner.build_cli_flags()
 
 
 @pytest.mark.asyncio

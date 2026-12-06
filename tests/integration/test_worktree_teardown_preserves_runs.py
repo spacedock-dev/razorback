@@ -53,7 +53,8 @@ def test_worktree_remove_force_does_not_destroy_runs(
                 app,
                 [
                     "run",
-                    str(wt / "examples" / "specs" / "_deterministic-smoke.yaml"),
+                    # Exercise real freeze/run-dir persistence without API auth or DAB data.
+                    str(wt / "examples" / "specs" / "nop.yaml"),
                     "--allow-plugin-drift",
                     "--allow-alias-drift",
                 ],
