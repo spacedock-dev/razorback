@@ -47,20 +47,39 @@ def _trial_state(t: Path) -> dict:
 PROVIDER_ITEM_TYPES = ("agent_message", "reasoning", "command_execution", "file_change", "web_search", "mcp_tool_call")
 
 
+def _count_provider_items(codex_txt: str) -> dict:
+    """Structured count over the Codex stream log: item.completed events whose item.type is in the allowlist are
+    provider evidence; errors, token counts, thread starts and anything else are telemetry only."""
+    provider = raw = errors = 0
+    for line in codex_txt.splitlines():
+        line = line.strip()
+        if not line.startswith("{"):
+            continue
+        try:
+            ev = json.loads(line)
+        except ValueError:
+            continue
+        if not isinstance(ev, dict) or ev.get("type") != "item.completed":
+            continue
+        raw += 1
+        item = ev.get("item") if isinstance(ev.get("item"), dict) else {}
+        if item.get("type") in PROVIDER_ITEM_TYPES:
+            provider += 1
+        elif item.get("type") == "error" or ev.get("type") == "error":
+            errors += 1
+    return {"provider_items": provider, "raw_item_completed_telemetry_only": raw, "error_items_telemetry_only": errors}
+
+
 def _live_progress(trial: str) -> dict:
-    """Exact author container for this trial; state is 'running-confirmed' only on provider-produced items."""
+    """Exact author container for this trial; 'running-confirmed' only on provider-produced items."""
     cid = _sh(["docker", "ps", "-q", "--filter", f"name=^{trial.lower()}__env-main-1$"]).splitlines()[:1]
     if not cid:
         return {}
-    pattern = "|".join(PROVIDER_ITEM_TYPES)
-    log = _sh(["docker", "exec", cid[0], "sh", "-c",
-               f"grep '\"type\":\"item.completed\"' /logs/agent/codex.txt 2>/dev/null | grep -cE '\"item\":{{\"type\":\"({pattern})\"'"])
-    raw = _sh(["docker", "exec", cid[0], "sh", "-c", "grep -c '\"type\":\"item.completed\"' /logs/agent/codex.txt 2>/dev/null"])
+    txt = _sh(["docker", "exec", cid[0], "sh", "-c", "cat /logs/agent/codex.txt 2>/dev/null"])
     work = _sh(["docker", "exec", cid[0], "sh", "-c", "ls /work 2>/dev/null | tr '\\n' ' '"])
-    n = int(log) if log.isdigit() else None
-    state = "running-confirmed" if n and n > 0 else "unverified"
-    return {"container": cid[0][:12], "state": state, "provider_items": n,
-            "raw_item_completed_telemetry_only": int(raw) if raw.isdigit() else None, "work": work[:120]}
+    c = _count_provider_items(txt)
+    state = "running-confirmed" if c["provider_items"] > 0 else "unverified"
+    return {"container": cid[0][:12], "state": state, **c, "work": work[:120]}
 
 
 @status_app.command("status")

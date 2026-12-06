@@ -19,22 +19,40 @@ def _seq(monkeypatch, items):
     monkeypatch.setattr(st, "_sh", lambda *a, **k: next(seq))
 
 
-def test_live_progress_confirms_running_only_on_structured_provider_items(monkeypatch):
-    """Only item.completed with an allowlisted provider item type confirms RUNNING; errors/locals/empty do not."""
+def test_count_provider_items_parses_json_objects_not_key_order():
+    """Reduced Codex stream fixture: shuffled key order and whitespace; valid provider items, an error item,
+    token counts and thread starts. No model text or credentials."""
     import razorback.cli.status as st
-    _seq(monkeypatch, ["c0ffee", "3", "9", "MyModel.lean"])          # provider items 3, raw 9
+    ev = st.PROVIDER_ITEM_TYPES[0]
+    lines = [
+        '{"type":"item.completed","item":{"type":"error","id":"x"}}',
+        '{ "item" : { "id" : "x", "type" : "%s" } ,  "type" : "item.completed" }' % ev,
+        '{"type":"item.completed","item":{"id":"x","type":"reasoning"}}',
+        '{"type":"event_msg","payload":{"type":"token_count","info":{}}}',
+        '{"type":"thread.started","thread_id":"x"}',
+        '{"type":"item.completed","item":{"id":"x","type":"command_execution","command":"x","status":"in_progress"}}',
+        'not json',
+        '{"type":"error","message":"x"}',
+        '{"type":"item.completed","item":{"id":"x","type":"local_shell_call"}}',
+    ]
+    c = st._count_provider_items("\n".join(lines))
+    assert c == {"provider_items": 3, "raw_item_completed_telemetry_only": 5, "error_items_telemetry_only": 1}
+
+
+def test_live_progress_confirms_running_only_on_structured_provider_items(monkeypatch):
+    import razorback.cli.status as st
+    txt = '{"type":"item.completed","item":{"id":"x","type":"agent_message"}}\n{"type":"item.completed","item":{"type":"error"}}'
+    _seq(monkeypatch, ["c0ffee", txt, "MyModel.lean"])
     live = st._live_progress("model-053__abc")
-    assert live["state"] == "running-confirmed" and live["provider_items"] == 3 and live["raw_item_completed_telemetry_only"] == 9
-    _seq(monkeypatch, ["c0ffee", "0", "4", ""])                       # only error/local items
+    assert live["state"] == "running-confirmed" and live["provider_items"] == 1 and live["error_items_telemetry_only"] == 1
+    _seq(monkeypatch, ["c0ffee", '{"type":"item.completed","item":{"type":"error"}}', ""])
     live = st._live_progress("model-053__abc")
     assert live["state"] == "unverified" and live["provider_items"] == 0
-    _seq(monkeypatch, ["c0ffee", "", "", ""])                        # no log yet
+    _seq(monkeypatch, ["c0ffee", "", ""])                        # no log yet
     live = st._live_progress("model-053__abc")
-    assert live["state"] == "unverified" and live["provider_items"] is None
-    _seq(monkeypatch, [""])                                          # no container
+    assert live["state"] == "unverified" and live["provider_items"] == 0
+    _seq(monkeypatch, [""])                                      # no container
     assert st._live_progress("model-053__abc") == {}
-
-
 def test_status_row_state_is_unverified_not_running_without_provider_evidence(tmp_path, monkeypatch):
     run = tmp_path / "runs" / "study" / "idx" / "arm"; run.mkdir(parents=True)
     t = run / "model-053__abc"; t.mkdir()
