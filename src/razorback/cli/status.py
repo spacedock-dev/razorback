@@ -39,21 +39,28 @@ def _trial_state(t: Path) -> dict:
         rw = t / "verifier/reward.txt"
         return {"state": "ended", "exception": ex, "reward": rw.read_text().strip() if rw.is_file() else None,
                 "mpd_saved": mpd.is_file(), "tokens_in": a.get("n_input_tokens"), "tokens_out": a.get("n_output_tokens")}
-    return {"state": "running" if not (t / "exception.txt").is_file() else "failed"}
+    return {"state": "unverified" if not (t / "exception.txt").is_file() else "failed"}
+
+
+# Provider-produced Codex items (structured allowlist, as seen in verified sessions). Anything else - errors, local
+# bookkeeping, token counts, thread starts, reconnects - is not provider evidence.
+PROVIDER_ITEM_TYPES = ("agent_message", "reasoning", "command_execution", "file_change", "web_search", "mcp_tool_call")
 
 
 def _live_progress(trial: str) -> dict:
-    cid = _sh(["docker", "ps", "-q", "--filter", f"name={trial.lower()}"]).splitlines()[:1]
+    """Exact author container for this trial; state is 'running-confirmed' only on provider-produced items."""
+    cid = _sh(["docker", "ps", "-q", "--filter", f"name=^{trial.lower()}__env-main-1$"]).splitlines()[:1]
     if not cid:
         return {}
-    # Raw count of completed Codex items that are not error items; an item.completed(error) is not provider progress.
+    pattern = "|".join(PROVIDER_ITEM_TYPES)
     log = _sh(["docker", "exec", cid[0], "sh", "-c",
-               "grep '\"type\":\"item.completed\"' /logs/agent/codex.txt 2>/dev/null | grep -vce '\"type\":\"error\"'"])
+               f"grep '\"type\":\"item.completed\"' /logs/agent/codex.txt 2>/dev/null | grep -cE '\"item\":{{\"type\":\"({pattern})\"'"])
+    raw = _sh(["docker", "exec", cid[0], "sh", "-c", "grep -c '\"type\":\"item.completed\"' /logs/agent/codex.txt 2>/dev/null"])
     work = _sh(["docker", "exec", cid[0], "sh", "-c", "ls /work 2>/dev/null | tr '\\n' ' '"])
     n = int(log) if log.isdigit() else None
-    # RUNNING is claimed only on provider-produced (non-error) items; a live container alone is unverified.
-    state = "RUNNING (provider output seen)" if n and n > 0 else "container live, provider output NOT verified"
-    return {"container": cid[0][:12], "agent_items_completed_nonerror": n, "state": state, "work": work[:120]}
+    state = "running-confirmed" if n and n > 0 else "unverified"
+    return {"container": cid[0][:12], "state": state, "provider_items": n,
+            "raw_item_completed_telemetry_only": int(raw) if raw.isdigit() else None, "work": work[:120]}
 
 
 @status_app.command("status")
@@ -67,8 +74,11 @@ def status(run_dir: Path = typer.Argument(..., exists=True, file_okay=False), js
     trials = []
     for t in sorted(p for p in run_dir.rglob("model-*__*") if p.is_dir()):
         row = {"trial": t.name, **_trial_state(t)}
-        if row["state"] == "running":
-            row["live"] = _live_progress(t.name)
+        if row["state"] == "unverified":
+            live = _live_progress(t.name)
+            if live:
+                row["state"] = live["state"]
+                row["live"] = live
         trials.append(row)
     log = run_dir / "run.log"
     out = {"run_dir": str(run_dir), "admissions": decisions, "trials": trials,
@@ -81,9 +91,9 @@ def status(run_dir: Path = typer.Argument(..., exists=True, file_okay=False), js
     for d in decisions:
         typer.echo(f"  admission: {d['arm']}/{d['task']} attempt={d['attempt']} -> {d['decision']}" + (f" ({d['reason']})" if d.get('reason') else ""))
     for t in trials:
-        if t["state"] == "running":
+        if t["state"] in ("running-confirmed", "unverified"):
             live = t.get("live") or {}
-            typer.echo(f"  trial {t['trial']}: {live.get('state')} container={live.get('container', '-')} agent_items_nonerror={live.get('agent_items_completed_nonerror')} work=[{live.get('work', '')}]")
+            typer.echo(f"  trial {t['trial']}: {t['state']} container={live.get('container', '-')} provider_items={live.get('provider_items')} raw_item_completed={live.get('raw_item_completed_telemetry_only')} (telemetry only)")
         else:
             typer.echo(f"  trial {t['trial']}: {t['state']} exception={t.get('exception')} reward={t.get('reward')} mpd_saved={t.get('mpd_saved')} tokens_in/out={t.get('tokens_in')}/{t.get('tokens_out')}")
     typer.echo(f"  disk: {out['disk_free_gib']} GiB free (floor {FLOOR_GIB}) -> {'ok' if out['disk_ok'] else 'BELOW FLOOR'}")
