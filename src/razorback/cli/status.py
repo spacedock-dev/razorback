@@ -46,9 +46,14 @@ def _live_progress(trial: str) -> dict:
     cid = _sh(["docker", "ps", "-q", "--filter", f"name={trial.lower()}"]).splitlines()[:1]
     if not cid:
         return {}
-    log = _sh(["docker", "exec", cid[0], "sh", "-c", "grep -c '\"type\":\"item.completed\"' /logs/agent/codex.txt 2>/dev/null"])
+    # Raw count of completed Codex items that are not error items; an item.completed(error) is not provider progress.
+    log = _sh(["docker", "exec", cid[0], "sh", "-c",
+               "grep '\"type\":\"item.completed\"' /logs/agent/codex.txt 2>/dev/null | grep -vce '\"type\":\"error\"'"])
     work = _sh(["docker", "exec", cid[0], "sh", "-c", "ls /work 2>/dev/null | tr '\\n' ' '"])
-    return {"container": cid[0][:12], "agent_items_completed": int(log) if log.isdigit() else None, "work": work[:120]}
+    n = int(log) if log.isdigit() else None
+    # RUNNING is claimed only on provider-produced (non-error) items; a live container alone is unverified.
+    state = "RUNNING (provider output seen)" if n and n > 0 else "container live, provider output NOT verified"
+    return {"container": cid[0][:12], "agent_items_completed_nonerror": n, "state": state, "work": work[:120]}
 
 
 @status_app.command("status")
@@ -78,7 +83,7 @@ def status(run_dir: Path = typer.Argument(..., exists=True, file_okay=False), js
     for t in trials:
         if t["state"] == "running":
             live = t.get("live") or {}
-            typer.echo(f"  trial {t['trial']}: RUNNING container={live.get('container', '-')} agent_items={live.get('agent_items_completed')} work=[{live.get('work', '')}]")
+            typer.echo(f"  trial {t['trial']}: {live.get('state')} container={live.get('container', '-')} agent_items_nonerror={live.get('agent_items_completed_nonerror')} work=[{live.get('work', '')}]")
         else:
             typer.echo(f"  trial {t['trial']}: {t['state']} exception={t.get('exception')} reward={t.get('reward')} mpd_saved={t.get('mpd_saved')} tokens_in/out={t.get('tokens_in')}/{t.get('tokens_out')}")
     typer.echo(f"  disk: {out['disk_free_gib']} GiB free (floor {FLOOR_GIB}) -> {'ok' if out['disk_ok'] else 'BELOW FLOOR'}")
