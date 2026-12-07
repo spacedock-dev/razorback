@@ -22,9 +22,8 @@ dependencies = [
 [project.scripts]
 rk = "razorback.cli:app"
 
-[project.entry-points."razorback.plugin_args"]
-ade-bench = "razorback.benchmarks.ade_bench.plugin_args:AdeBenchPluginArgs"
-spider2 = "razorback.benchmarks.spider2_dbt.plugin_args:Spider2PluginArgs"
+# No benchmark plugin entry points ship with the core: ADE-Bench, Spider2-DBT and SWE-bench-Pro families are the opt-in
+# examples/packages/razorback-benchmarks package (entry points razorback.plugin_args and razorback.harbor_families).
 
 [dependency-groups]
 dev = [

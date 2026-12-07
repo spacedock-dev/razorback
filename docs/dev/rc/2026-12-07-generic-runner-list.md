@@ -31,7 +31,7 @@ Studfleet-specific operations code and the watchdog are no longer part of RK.
 
 Packaging facts: DAB was a dev dependency and workspace member, never a project runtime dependency; shipped core (`src/razorback`) has zero imports of `razorback_plugin_dab`. The coupling was through the entry-point group (a `plugin: dab` spec needs the plugin installed) and through test fixtures.
 
-Plugin-contract coverage kept in core, re-pointed from `dab` to the shipped `ade-bench` plugin: `test_plugin_args_registry` (entry-point discovery, typed model, unknown name), `test_harbor_block_plugin_args` (typed args accepted/rejected), `test_run_plugin_drift_wired` (frozen plugin inventory drift). `test_cli_run_default_runs_dir` now uses the plugin-free `examples/specs/_generic-smoke.yaml` (local hello-world task); the DAB smoke spec stays with the DAB examples.
+Plugin-contract coverage kept in core, re-pointed from `dab` to the shipped `ade-bench` plugin: `test_plugin_args_registry` (entry-point discovery, typed model, unknown name), `test_harbor_block_plugin_args` (typed args accepted/rejected), `test_run_plugin_drift_wired` (frozen plugin inventory drift). `test_cli_run_default_runs_dir` now uses the plugin-free `examples/specs/_generic-smoke.yaml` (local hello-world task); the DAB smoke spec stays unchanged at `examples/specs/_deterministic-smoke.yaml` (needs the DAB plugin).
 
 Isolated core proof (no dev group, plugin absent): `uv run --frozen --no-dev rk --help` and `rk freeze --help` work; the generic smoke spec parses; the DAB smoke spec is refused with "no razorback plugin registered as 'dab'" (opt-in by install).
 
@@ -41,7 +41,9 @@ Integration tests still naming the DAB smoke spec (`tests/integration/test_rk_ru
 | Item | Destination | Proof |
 |---|---|---|
 | `benchmarks/ade_bench`, `benchmarks/spider2_dbt` (typed plugin args, views, preflight, verify), `harbor_tasks/leakage.py`'s SWE-bench-Pro part, the spider2-dbt and swe-bench-pro view-materialization branches of `translate.py` | `examples/packages/razorback-benchmarks` (`razorback_benchmarks`): entry points `razorback.plugin_args` (`ade-bench`, `spider2`) and `razorback.harbor_families` (`spider2-dbt`, `swe-bench-pro`) | opt-in run: `uv run --project examples/packages/razorback-benchmarks pytest -c examples/packages/razorback-benchmarks/pyproject.toml examples/packages/razorback-benchmarks/tests` -> 156 passed, 1 skipped |
-| 18 tests + 3 fixture trees for those families | the example's `tests/` | as above |
+| 18 tests + 3 fixture trees for those families | the example's `tests/` | as above (157 passed, 1 skipped in the independent run) |
+| `src/razorback/benchmarks/__init__.py` (deleted with the package); `spec/schema.py` docstring now points at `razorback_benchmarks.ade_bench.tasks`; `tests/unit/test_translate_harbor_block.py` uses the example's local task tree as a generic sample | - | - |
+| `tests/unit/test_ade_bench_translator_test_sh_gating.py` | deleted (it was in the DROP-classified `collect_ignore_glob` set), not moved | - |
 | Core entry points `ade-bench`/`spider2` removed from `pyproject.toml` | - | `uv lock` regenerated |
 
 Generic seam added to core: `src/razorback/harbor_tasks/families.py` resolves a dataset's view family through the `razorback.harbor_families` entry-point group and fails closed (`SpecError`) when a dataset names a known plugin family (`spider2-dbt`, `swe-bench-pro`, `ade-bench`) whose plugin is not installed. The generic `LeakageError`, `matches_denied_path`, `assert_no_denied_paths` and the generic materializer stay in core. Core plugin-contract tests now use a test-only `contract-plugin` registered in `tests/unit/conftest.py` (no shipped plugin needed).
@@ -53,7 +55,7 @@ Plan for each: an opt-in `razorback.agent_kinds` entry-point seam mirroring the 
 
 ## Kept (generic runner)
 - Matrix, pins and Harbor job configs: `spec/*` (matrix, admission, receipts, run, harbor_check, schema, freeze, parse, agent_kwargs, plugin_args), `provenance/*`, `registry/store.py`, `translate.py`, `run_ordering.py`, `harbor_tasks/*`, `task_variant/*`, `environments/docker.py`, `cli/{run,runs,registry,score,run_explain,baseline,constraints,research,task_variant}.py`, `runs/*`, `budget.py`, `diff/*`, `constraints/*`, `score/*`.
-- Agents and runtime: `agents/{_runtime/{codex,claude,pi},auth,proxy,registry,seal,claude_invoke,public_lookup_guard,subagent_traces,subagent_smoke,spacedock_solver}.py`. `spacedock_solver` and the benchmark plugins (`benchmarks/ade_bench`, `benchmarks/spider2_dbt`, entry points `ade-bench`, `spider2`) stay for now: they are imported by `translate.py`, `spec/schema.py`, `spec/freeze.py`, `cli/run_explain.py`, `agents/registry.py` and the runtime adapters, so moving them is a runner change, not a deletion. Flagged for CL's decision.
+- Agents and runtime: `agents/{_runtime/{codex,claude,pi},auth,proxy,registry,seal,claude_invoke,public_lookup_guard,subagent_traces,subagent_smoke,spacedock_solver}.py`. `spacedock_solver` stays for now: it is woven into `translate.py`, `spec/schema.py`, `spec/freeze.py`, `provenance/freeze_cmd.py`, `cli/run_explain.py`, `agents/registry.py`, `agents/seal.py` and the live runtime adapters; moving it is a runner change, not a deletion (see the alt-branch section). The benchmark plugins moved out on the alt branch (below).
 - `audit/{taint,subagent_traces,claude_code,harbor_codex,cli}.py`: `taint` is imported by the generic `public_lookup_guard`, so it is core; the audit CLI remains a generic trace audit.
 - Examples and workflows under `examples/` are unchanged apart from the plugin move.
 
