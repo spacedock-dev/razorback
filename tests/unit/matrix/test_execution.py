@@ -174,8 +174,6 @@ def run_pilot(declaration, monkeypatch, tmp_path):
                     str(index),
                     "--runs-dir",
                     str(tmp_path / "runs"),
-                    "--host-policy",
-                    str(host),
                 ],
             )
         assert result.exit_code == (10 if held else 0), result.output

@@ -215,7 +215,7 @@ def executor_call(action, payload):
     return json.loads(result.stdout)
 
 
-def execute(doc, children, runs_dir=None, host_policy=None):
+def execute(doc, children, runs_dir=None):
     from razorback.translate import _build_agent_config, _environment_config
 
     root = (runs_dir or Path.cwd()).resolve() / doc["parent"]["study"] / doc["digest"]
@@ -243,7 +243,6 @@ def execute(doc, children, runs_dir=None, host_policy=None):
             doc=doc,
             jobs=jobs,
             root=str(root),
-            host=str(host_policy) if host_policy else None,
         ),
     )
 

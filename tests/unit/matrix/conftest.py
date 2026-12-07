@@ -72,9 +72,4 @@ user = "1000"
     return path, data
 
 
-@pytest.fixture(autouse=True)
-def _ample_host_disk(monkeypatch):
-    """Tests must not read the real host disk: the 5 GiB floor would hold every admission on a small VM."""
-    from types import SimpleNamespace
-    import razorback.spec.matrix_host as mh
-    monkeypatch.setattr(mh.shutil, "disk_usage", lambda p: SimpleNamespace(free=20 * 2**30, total=40 * 2**30, used=20 * 2**30))
+# Host booking markers and the host disk floor are retired; admission is the study ledger only.

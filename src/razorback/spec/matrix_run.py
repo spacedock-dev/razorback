@@ -11,8 +11,7 @@ from harbor.job import Job
 from harbor.models.job.config import JobConfig
 
 from razorback.spec.matrix import artifact_policy, stable
-from razorback.spec.matrix_admission import Ledger, Policy
-from razorback.spec.matrix_host import book_trial
+from razorback.spec.matrix_admission import Host, Ledger, Policy
 
 
 def requested(config):
@@ -165,7 +164,7 @@ class MatrixJob(Job):
         return results
 
 
-async def run_matrix(doc, configs, root, host_policy, *, explain=False):
+async def run_matrix(doc, configs, root, *, explain=False):
     from harbor.job_plan import JobPlan
     from harbor.models.task.verifier_mode import resolve_task_verifier_mode
     from razorback.spec.matrix_harbor_check import task_config
@@ -203,8 +202,6 @@ async def run_matrix(doc, configs, root, host_policy, *, explain=False):
             model_artifact=policy["model_artifact"] or "unset",
             model_artifact_source=policy["model_artifact_source"],
         )
-    if host_policy is None:
-        raise ValueError("--host-policy is required")
     # No implicit replay/resume: a crash can leave a reservation without a receipt.
     root.mkdir(parents=True, exist_ok=False)
     (root / "matrix.json").write_bytes(stable(doc))
@@ -234,7 +231,9 @@ async def run_matrix(doc, configs, root, host_policy, *, explain=False):
                 task=t,
                 attempt=n,
             )
-            marker, reason = book_trial(host_policy, root, ledger, a, route, identity)
+            # Admission is the study ledger only (arm/route holds, trial limit, study slots and spend,
+            # host slots from the ledger's own running count). Cross-process host booking markers are retired.
+            reason = ledger.admit(a, route, Host(slots=ledger.policy.slots, occupied=0, disk_gb=0, min_disk_gb=0, load=0, max_load=1e9))
             record(
                 log,
                 dict(
@@ -269,7 +268,6 @@ async def run_matrix(doc, configs, root, host_policy, *, explain=False):
                     cost_usd=cost,
                 ),
             )
-            marker.unlink()
             return result
 
         prepared = []

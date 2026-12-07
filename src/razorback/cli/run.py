@@ -156,9 +156,6 @@ def run_command(
             "experiment outputs."
         ),
     ),
-    host_policy: Optional[Path] = typer.Option(
-        None, "--host-policy", help="Matrix host capacity and occupancy file."
-    ),
     allow_alias_drift: bool = typer.Option(
         False,
         "--allow-alias-drift",
@@ -226,11 +223,9 @@ def run_command(
             ):
                 raise ValueError("unsupported legacy run option for matrix")
             target = runs_dir or resolve_default_runs_dir()
-            if host_policy is None:
-                raise ValueError("--host-policy is required for matrix admission")
             executor_call("verify", {"doc": doc})
             _run_canary(target.resolve())
-            execute(doc, children, target, host_policy)
+            execute(doc, children, target)
             return
         if (
             isinstance(raw, dict)
@@ -238,8 +233,6 @@ def run_command(
             and raw["provenance"].get("matrix_parent")
         ):
             raise ValueError("run the matrix index, not a standalone child")
-        if host_policy is not None:
-            raise ValueError("--host-policy requires a frozen matrix index")
     except RazorbackError as exc:
         typer.echo(str(exc), err=True)
         raise typer.Exit(exc.exit_code)

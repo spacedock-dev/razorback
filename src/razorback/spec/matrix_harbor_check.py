@@ -83,7 +83,6 @@ def main(action, payload):
             payload["doc"],
             payload["jobs"],
             Path(payload["root"]),
-            Path(payload["host"]) if payload["host"] else None,
             explain=action == "explain",
         )
     )
