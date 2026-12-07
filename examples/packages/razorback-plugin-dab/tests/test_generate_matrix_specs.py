@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
+REPO_ROOT = Path(__file__).resolve().parents[4]
 GENERATOR = REPO_ROOT / "examples" / "drivers" / "generate-dab-paper-matrix-specs.py"
 
 

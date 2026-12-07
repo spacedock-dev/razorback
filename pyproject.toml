@@ -31,7 +31,6 @@ dev = [
     "pytest>=8.0",
     "pytest-asyncio>=0.24",
     "pytest-timeout>=2.3",
-    "razorback-plugin-dab",
 ]
 
 [build-system]
@@ -45,8 +44,3 @@ markers = [
     "integration: live integration tests; require docker/colima and provider auth",
 ]
 
-[tool.uv.workspace]
-members = ["packages/razorback-plugin-dab"]
-
-[tool.uv.sources]
-razorback-plugin-dab = { workspace = true }

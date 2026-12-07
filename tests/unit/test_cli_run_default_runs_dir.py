@@ -11,9 +11,9 @@ from razorback.cli import app
 
 
 def _make_minimal_frozen_spec(tmp_path: Path) -> Path:
-    # Reuse the smallest fixture from existing CLI tests: the deterministic-smoke
+    # Reuse the smallest fixture from existing CLI tests: the generic_smoke
     # spec is the canonical "won't actually call any model" shape.
-    src = Path("examples/specs/_deterministic-smoke.yaml")
+    src = Path("examples/specs/_generic-smoke.yaml")
     dst = tmp_path / "smoke.frozen.yaml"
     dst.write_bytes(src.read_bytes())
     return dst

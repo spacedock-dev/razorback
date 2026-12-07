@@ -19,8 +19,22 @@ Studfleet-specific operations code and the watchdog are no longer part of RK.
 | 21 tests under `collect_ignore_glob` in `tests/conftest.py` (v1 surfaces already classified DROP) | dead with `_legacy` |
 | `src/razorback/cli/status.py` registration in `cli/__init__.py` | moved |
 
-## Not moved (dependency of shipped core; flagged for CL's decision)
-- `packages/razorback-plugin-dab` (DAB task generator plugin) and the DAB agent `agents/spacedock_solver.py`: an attempted move of the plugin to `examples/` failed the suite (44 failures: the `dab` spec kind, the `razorback.plugin_args` `dab` entry, the DAB dataset definitions and the benchmark spec generators are imported by shipped core and by 40+ core tests), so the plugin stays a workspace member. Retiring DAB from the core spec is a separate change, not part of this candidate.
+## Moved out of shipped core (DAB reference plugin; opt-in example)
+| Item | Destination | Proof |
+|---|---|---|
+| `packages/razorback-plugin-dab` (DAB task generator plugin: `razorback_plugin_dab`, its `razorback.plugin_args` `dab` entry, CLI, 37 own tests) | `examples/packages/razorback-plugin-dab` (own pyproject; dev group adds `razorback` from this repo by path; `uv.lock` local to the example) | opt-in run from the repo root: `uv run --project examples/packages/razorback-plugin-dab pytest -c examples/packages/razorback-plugin-dab/pyproject.toml examples/packages/razorback-plugin-dab/tests` -> 253 passed, 4 skipped |
+| Core tests whose subject is DAB or the DAB plugin (moved with it): `test_codex_benchmark_spec_generator`, `test_claude_benchmark_spec_generator`, `test_dab_spec_parse`, `test_dab_retirement`, `test_aggregate_goal1_stratified_verdict`, `test_aggregate_goal1_from_definition`, `test_generate_dab_paper_matrix_from_definition`, `test_dab_paper_matrix_spec_generator`, `test_generate_matrix_specs_per_variant_kind`, `test_generate_matrix_specs`, `test_spacedock_registry`, `tests/translate/test_dab_dispatch*`, `tests/integration/test_freeze_idempotency_pkg8` | `examples/packages/razorback-plugin-dab/tests` (repo-relative paths updated) | as above |
+| Workspace membership: removed from `[tool.uv.workspace]`, `[tool.uv.sources]` and the dev dependency group; `uv.lock` regenerated | - | `uv sync --frozen` clean |
+
+Packaging facts: DAB was a dev dependency and workspace member, never a project runtime dependency; shipped core (`src/razorback`) has zero imports of `razorback_plugin_dab`. The coupling was through the entry-point group (a `plugin: dab` spec needs the plugin installed) and through test fixtures.
+
+Plugin-contract coverage kept in core, re-pointed from `dab` to the shipped `ade-bench` plugin: `test_plugin_args_registry` (entry-point discovery, typed model, unknown name), `test_harbor_block_plugin_args` (typed args accepted/rejected), `test_run_plugin_drift_wired` (frozen plugin inventory drift). `test_cli_run_default_runs_dir` now uses the plugin-free `examples/specs/_generic-smoke.yaml` (local hello-world task); the DAB smoke spec stays with the DAB examples.
+
+Isolated core proof (no dev group, plugin absent): `uv run --frozen --no-dev rk --help` and `rk freeze --help` work; the generic smoke spec parses; the DAB smoke spec is refused with "no razorback plugin registered as 'dab'" (opt-in by install).
+
+Integration tests still naming the DAB smoke spec (`tests/integration/test_rk_run_deterministic_smoke.py`, `test_budget_gate_two_invocations.py`, `test_spacedock_solver_deterministic_smoke.py`) are live integration tests, not part of the unit suite; they require the plugin installed and are noted for the DAB owner.
+
+Other benchmark-specific shipped entries checked against the generic-only scope: `benchmarks/ade_bench` and `benchmarks/spider2_dbt` with entry points `ade-bench` and `spider2` are shipped in core and are imported by `translate.py`, `spec/schema.py` and `spec/freeze.py`; the DAB agent `agents/spacedock_solver.py` (spec kind `spacedock_solver`) and the DAB branches of `translate.py`, `spec/schema.py` (`harbor_dab`), `runs/aggregate.py` (goal1) and the research/benchmark spec generators are still shipped core code. Moving or retiring them is runner work and is NOT done in this candidate; flagged for CL.
 
 ## Kept (generic runner)
 - Matrix, pins and Harbor job configs: `spec/*` (matrix, admission, receipts, run, harbor_check, schema, freeze, parse, agent_kwargs, plugin_args), `provenance/*`, `registry/store.py`, `translate.py`, `run_ordering.py`, `harbor_tasks/*`, `task_variant/*`, `environments/docker.py`, `cli/{run,runs,registry,score,run_explain,baseline,constraints,research,task_variant}.py`, `runs/*`, `budget.py`, `diff/*`, `constraints/*`, `score/*`.
@@ -31,7 +45,7 @@ Studfleet-specific operations code and the watchdog are no longer part of RK.
 ## Checks
 - Full unfiltered suite: see the validation record (target: zero failures).
 - Command surface: `rk --help` lists `audit`, `baseline`, `constraints`, `freeze`, `registry`, `research`, `run`, `runs`, `score`, `variant` (no `status`).
-- Package/dependency: unchanged (workspace member `razorback-plugin-dab` kept); `uv sync --frozen` clean.
+- Package/dependency: `razorback-plugin-dab` removed from the workspace, the dev group and `uv.lock`; core `uv sync --frozen` clean; `uv run --frozen --no-dev` works without it.
 
 ## Not in this candidate
 - Watchdog candidate 2 (`fix2/watchdog-window`, worktree `~/rk-fix1`): not a runner landing; its subject moved to Studfleet.

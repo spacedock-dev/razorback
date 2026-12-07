@@ -16,36 +16,36 @@ def test_registry_discovers_dab_plugin_via_entry_point():
     """`razorback.plugin_args` entry-point group resolves a `dab` name."""
     eps = importlib.metadata.entry_points(group="razorback.plugin_args")
     names = {ep.name for ep in eps}
-    assert "dab" in names, (
-        f"expected 'dab' in razorback.plugin_args entry-point group; got {names!r}"
+    assert "ade-bench" in names, (
+        f"expected 'ade-bench' in razorback.plugin_args entry-point group; got {names!r}"
     )
 
 
-def test_get_plugin_args_model_returns_pydantic_class_for_dab():
+def test_get_plugin_args_model_returns_pydantic_class_for_ade_bench():
     from pydantic import BaseModel
 
-    model_cls = get_plugin_args_model("dab")
+    model_cls = get_plugin_args_model("ade-bench")
     assert isinstance(model_cls, type)
     assert issubclass(model_cls, BaseModel)
 
 
-def test_dab_plugin_args_model_validates_workspace_variant_literal():
-    """The dab-plugin's typed args reject bad workspace_variant values."""
-    model_cls = get_plugin_args_model("dab")
+def test_dab_plugin_args_model_validates_batch_mode_literal():
+    """The ade-bench plugin's typed args reject bad workspace_variant values."""
+    model_cls = get_plugin_args_model("ade-bench")
     # Good
-    instance = model_cls(workspace_variant="direct-structured", query_mode="per-query")
-    assert instance.workspace_variant == "direct-structured"
+    instance = model_cls(batch_mode="per-task", db_type="duckdb")
+    assert instance.batch_mode == "per-task"
     # Bad — Literal validation must reject
     with pytest.raises(ValidationError):
-        model_cls(workspace_variant="ad-hoc")
+        model_cls(batch_mode="ad-hoc")
 
 
-def test_dab_plugin_args_model_validates_query_mode_literal():
-    model_cls = get_plugin_args_model("dab")
-    instance = model_cls(query_mode="batch")
-    assert instance.query_mode == "batch"
+def test_dab_plugin_args_model_validates_db_type_literal():
+    model_cls = get_plugin_args_model("ade-bench")
+    instance = model_cls(db_type="snowflake")
+    assert instance.db_type == "snowflake"
     with pytest.raises(ValidationError):
-        model_cls(query_mode="per-querie")  # typo
+        model_cls(db_type="duckdbb")  # typo
 
 
 def test_get_plugin_args_model_raises_on_unknown_plugin_name():
@@ -58,8 +58,8 @@ def test_get_plugin_args_model_raises_on_unknown_plugin_name():
 
 def test_registry_caches_resolution():
     """Two calls return the same class object (entry-point loader runs once)."""
-    a = get_plugin_args_model("dab")
-    b = get_plugin_args_model("dab")
+    a = get_plugin_args_model("ade-bench")
+    b = get_plugin_args_model("ade-bench")
     assert a is b
 
 
@@ -67,4 +67,4 @@ def test_registry_class_lists_known_plugins():
     """PluginArgsRegistry.known_plugins() returns the discovered entry-point names."""
     registry = PluginArgsRegistry()
     known = registry.known_plugins()
-    assert "dab" in known
+    assert "ade-bench" in known

@@ -11,9 +11,9 @@ import yaml
 from razorback_plugin_dab.dataset_def import load_definition_from
 
 
-FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "dab_dataset_minimal.toml"
+FIXTURE = Path(__file__).resolve().parents[4] / "tests" / "fixtures" / "dab_dataset_minimal.toml"
 GENERATOR = (
-    Path(__file__).resolve().parents[2]
+    Path(__file__).resolve().parents[4]
     / "examples" / "drivers" / "generate-dab-paper-matrix-specs.py"
 )
 

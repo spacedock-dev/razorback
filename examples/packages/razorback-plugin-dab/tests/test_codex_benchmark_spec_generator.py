@@ -10,7 +10,7 @@ from pathlib import Path
 import yaml
 
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
+REPO_ROOT = Path(__file__).resolve().parents[4]
 GENERATOR = REPO_ROOT / "examples" / "drivers" / "generate-codex-benchmark-specs.py"
 
 

@@ -14,44 +14,43 @@ from razorback.spec.schema import (
 
 # ---- HarborBenchmarkBlock.plugin + plugin_args ----------------------------
 
-def test_harbor_block_accepts_plugin_dab_with_typed_args():
+def test_harbor_block_accepts_plugin_ade_bench_with_typed_args():
     block = HarborBenchmarkBlock(
         kind="harbor",
         dataset="dab@1.0",
-        plugin="dab",
+        plugin="ade-bench",
         plugin_args={
-            "workspace_variant": "direct-structured",
-            "query_mode": "per-query",
-            "hints": False,
+            "batch_mode": "per-task",
+            "db_type": "duckdb",
         },
     )
-    assert block.plugin == "dab"
-    assert block.plugin_args["workspace_variant"] == "direct-structured"
+    assert block.plugin == "ade-bench"
+    assert block.plugin_args["batch_mode"] == "per-task"
 
 
-def test_harbor_block_rejects_bad_workspace_variant_via_plugin_model():
+def test_harbor_block_rejects_bad_batch_mode_via_plugin_model():
     """Bad plugin_args values trip the plugin's typed model (Literal)."""
     with pytest.raises(ValidationError) as exc:
         HarborBenchmarkBlock(
             kind="harbor",
             dataset="dab@1.0",
-            plugin="dab",
-            plugin_args={"workspace_variant": "ad-hoc"},
+            plugin="ade-bench",
+            plugin_args={"batch_mode": "ad-hoc"},
         )
     msg = str(exc.value)
-    assert "workspace_variant" in msg or "ad-hoc" in msg
+    assert "batch_mode" in msg or "ad-hoc" in msg
 
 
-def test_harbor_block_rejects_bad_query_mode_via_plugin_model():
+def test_harbor_block_rejects_bad_db_type_via_plugin_model():
     with pytest.raises(ValidationError) as exc:
         HarborBenchmarkBlock(
             kind="harbor",
             dataset="dab@1.0",
-            plugin="dab",
-            plugin_args={"query_mode": "per-querie"},
+            plugin="ade-bench",
+            plugin_args={"db_type": "duckdbb"},
         )
     msg = str(exc.value)
-    assert "query_mode" in msg or "per-querie" in msg
+    assert "db_type" in msg or "duckdbb" in msg
 
 
 def test_harbor_block_rejects_unknown_plugin_name():
@@ -80,7 +79,7 @@ def test_harbor_block_rejects_plugin_args_without_plugin_name():
         HarborBenchmarkBlock(
             kind="harbor",
             dataset="adyen/dabstep@latest",
-            plugin_args={"workspace_variant": "direct-minimal"},
+            plugin_args={"batch_mode": "per-task"},
         )
     msg = str(exc.value)
     assert "plugin" in msg
@@ -92,8 +91,8 @@ def test_dab_plugin_uses_short_dataset_ref():
     block = HarborBenchmarkBlock(
         kind="harbor",
         dataset="dab@1.0",
-        plugin="dab",
-        plugin_args={"workspace_variant": "direct-minimal"},
+        plugin="ade-bench",
+        plugin_args={"batch_mode": "per-task"},
     )
     assert block.dataset == "dab@1.0"
 

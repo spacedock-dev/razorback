@@ -9,7 +9,7 @@ from pathlib import Path
 
 
 AGGREGATOR = (
-    Path(__file__).resolve().parents[2]
+    Path(__file__).resolve().parents[4]
     / "examples" / "drivers" / "aggregate-goal1-scores.py"
 )
 

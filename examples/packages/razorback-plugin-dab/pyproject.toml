@@ -24,7 +24,11 @@ dab = "razorback_plugin_dab.plugin_args:DabPluginArgs"
 dev = [
     "pytest>=8.0",
     "pytest-timeout>=2.3",
+    "razorback",  # opt-in example: its contract tests need the plugin-free razorback core from this repository
 ]
+
+[tool.uv.sources]
+razorback = { path = "../../.." }
 
 [build-system]
 requires = ["uv_build>=0.10.7,<0.11.0"]
