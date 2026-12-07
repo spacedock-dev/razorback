@@ -54,8 +54,14 @@ def _run_canary(runs_dir: Path) -> None:
     check_runs_dir_visible(runs_dir, container_probe=probe)
 
 
-def _invoke_harbor(job_config_yaml: Path, env: dict[str, str]) -> int:
-    """Subprocess-invoke `harbor run -c <yaml>`; wrapped for test patching.
+def _invoke_harbor(
+    job_config_yaml: Path, env: dict[str, str], plugins: list[str] | None = None, plugin_kwargs: list[str] | None = None
+) -> int:
+    """Subprocess-invoke `harbor run -c <yaml> [--plugin ...]`; wrapped for test patching.
+
+    `plugins` are Harbor job-plugin import paths (module:ClassName) forwarded verbatim as `--plugin`, e.g. a native
+    post-trial hook; `plugin_kwargs` are forwarded as `--plugin-kwarg`. This is the generic runner's pass-through for Harbor's
+    own `--plugin` flag; RK adds no hook logic of its own.
 
     `env` is the full environment for the harbor subprocess. Callers stage
     HOME under the runs-dir so harbor's hardcoded `~/.cache/harbor` and
@@ -63,11 +69,12 @@ def _invoke_harbor(job_config_yaml: Path, env: dict[str, str]) -> int:
     (CI, agent sandboxes, Colima). Returns harbor's exit code; razorback
     surfaces non-zero as exit 30.
     """
-    proc = subprocess.run(
-        ["uv", "run", "harbor", "run", "-c", str(job_config_yaml)],
-        env=env,
-        capture_output=False,
-    )
+    cmd = ["uv", "run", "harbor", "run", "-c", str(job_config_yaml)]
+    for spec in plugins or []:
+        cmd += ["--plugin", spec]
+    for kv in plugin_kwargs or []:
+        cmd += ["--plugin-kwarg", kv]
+    proc = subprocess.run(cmd, env=env, capture_output=False)
     return proc.returncode
 
 
@@ -165,6 +172,16 @@ def run_command(
         False,
         "--allow-plugin-drift",
         help="Run even when installed plugin versions differ from frozen.",
+    ),
+    harbor_plugins: list[str] = typer.Option(
+        [],
+        "--plugin",
+        help="Harbor job-plugin import path (module:ClassName), forwarded to harbor run --plugin; repeatable.",
+    ),
+    harbor_plugin_kwargs: list[str] = typer.Option(
+        [],
+        "--plugin-kwarg",
+        help="key=value or PLUGIN.key=value forwarded to harbor run --plugin-kwarg; repeatable.",
     ),
     max_budget_usd_running: Optional[Path] = typer.Option(
         None,
@@ -405,7 +422,8 @@ def run_command(
     docker_host = _resolve_docker_host()
     if docker_host is not None:
         harbor_env["DOCKER_HOST"] = docker_host
-    rc = _invoke_harbor(job_config_yaml, harbor_env)
+    extra = [harbor_plugins, harbor_plugin_kwargs] if (harbor_plugins or harbor_plugin_kwargs) else []  # unchanged 2-arg call when no plugins
+    rc = _invoke_harbor(job_config_yaml, harbor_env, *extra)
 
     # Phase 4a: post-completion budget stamp. Runs regardless of harbor rc so
     # the running-total file always reflects the latest run-dir.
