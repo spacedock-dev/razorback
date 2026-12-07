@@ -7,9 +7,9 @@ from typer.testing import CliRunner
 
 from razorback.cli import app
 
-REPO = Path(__file__).resolve().parents[2]
-SPEC = REPO / "tests" / "fixtures" / "spider2_dbt" / "specs" / "spider2-dbt-fixture.frozen.yaml"
-SOURCE_ROOT = REPO / "tests" / "fixtures" / "spider2_dbt" / "harbor_task_minimal"
+REPO = Path(__file__).resolve().parents[4]
+SPEC = REPO / "examples/packages/razorback-benchmarks/tests/fixtures/spider2_dbt" / "specs" / "spider2-dbt-fixture.frozen.yaml"
+SOURCE_ROOT = REPO / "examples/packages/razorback-benchmarks/tests/fixtures/spider2_dbt" / "harbor_task_minimal"
 
 
 def test_rk_run_explain_lists_spider2_tasks(tmp_path, monkeypatch):

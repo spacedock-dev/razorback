@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from razorback.benchmarks.spider2_dbt.harbor_view import (
+from razorback_benchmarks.spider2_dbt.harbor_view import (
     _DBT_PROJECT_DIRNAME,
     SPIDER2_DBT_DENY_GLOBS,
     materialize_spider2_harbor_task_view,

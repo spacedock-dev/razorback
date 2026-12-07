@@ -12,7 +12,7 @@ from pathlib import Path
 import duckdb
 
 try:
-    from razorback.benchmarks.spider2_dbt.eval_spec import EvalSpec
+    from razorback_benchmarks.spider2_dbt.eval_spec import EvalSpec
 except ModuleNotFoundError:  # running flat from /tests in the verifier container
     from eval_spec import EvalSpec  # type: ignore[no-redef]
 

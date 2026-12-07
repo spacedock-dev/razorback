@@ -4,6 +4,37 @@
 import json
 from pathlib import Path
 
+from typing import Literal
+
+import pytest
+from pydantic import BaseModel
+
+
+class ContractPluginArgs(BaseModel):
+    """Test-only typed args model standing in for an opt-in benchmark plugin (none ships with the core)."""
+    model_config = {"extra": "forbid"}
+    batch_mode: Literal["per-task", "shared-context"] = "per-task"
+    db_type: Literal["duckdb", "snowflake"] | None = None
+
+
+@pytest.fixture(autouse=True)
+def _contract_plugin(monkeypatch):
+    """Register a test-only `razorback.plugin_args` entry so the generic plugin contract can be exercised without any
+    shipped benchmark plugin (ADE/Spider2/DAB are opt-in examples)."""
+    import importlib.metadata as md
+
+    real = md.entry_points
+    dummy = md.EntryPoint(name="contract-plugin", value=f"{__name__}:ContractPluginArgs", group="razorback.plugin_args")
+
+    def fake(group=None, **kw):
+        if group == "razorback.plugin_args":
+            return [dummy]
+        return real(group=group, **kw) if group is not None else real(**kw)
+
+    monkeypatch.setattr(md, "entry_points", fake)
+    from razorback.spec import plugin_args as pa
+    yield
+
 
 DEFAULT_MANIFEST = {
     "run_dir_version": 1,

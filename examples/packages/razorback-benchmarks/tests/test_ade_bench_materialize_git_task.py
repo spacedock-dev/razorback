@@ -5,11 +5,11 @@ from pathlib import Path
 
 import pytest
 
-FIXTURES = Path(__file__).parent.parent / "fixtures" / "ade_bench"
+FIXTURES = Path(__file__).parent / "fixtures" / "ade_bench"
 
 
 def test_rewrite_replaces_existing_docker_image(tmp_path: Path) -> None:
-    from razorback.benchmarks.ade_bench.tasks import materialize_git_task
+    from razorback_benchmarks.ade_bench.tasks import materialize_git_task
 
     source = (FIXTURES / "fixture_git_task_with_image").resolve()
     target_root = tmp_path / "fu2-cache"
@@ -30,7 +30,7 @@ def test_rewrite_replaces_existing_docker_image(tmp_path: Path) -> None:
 
 
 def test_rewrite_inserts_docker_image_when_missing(tmp_path: Path) -> None:
-    from razorback.benchmarks.ade_bench.tasks import materialize_git_task
+    from razorback_benchmarks.ade_bench.tasks import materialize_git_task
 
     source = (FIXTURES / "fixture_git_task_no_image").resolve()
     target_root = tmp_path / "fu2-cache"
@@ -68,7 +68,7 @@ def test_materialized_dir_matches_harbor_shortuuid_layout(tmp_path: Path) -> Non
     import shortuuid
     from harbor.models.task.id import GitTaskId
 
-    from razorback.benchmarks.ade_bench.tasks import materialize_git_task
+    from razorback_benchmarks.ade_bench.tasks import materialize_git_task
 
     source = (FIXTURES / "fixture_git_task_with_image").resolve()
     cache_root = tmp_path / "fu2-cache"
@@ -90,7 +90,7 @@ def test_materialized_dir_matches_harbor_shortuuid_layout(tmp_path: Path) -> Non
 
 
 def test_source_task_toml_unchanged_after_materialization(tmp_path: Path) -> None:
-    from razorback.benchmarks.ade_bench.tasks import materialize_git_task
+    from razorback_benchmarks.ade_bench.tasks import materialize_git_task
 
     source = (FIXTURES / "fixture_git_task_with_image").resolve()
     original_bytes = (source / "task.toml").read_bytes()
@@ -112,7 +112,7 @@ def test_source_task_toml_unchanged_after_materialization(tmp_path: Path) -> Non
 def test_two_materializations_with_different_overrides_dont_drift_source(
     tmp_path: Path,
 ) -> None:
-    from razorback.benchmarks.ade_bench.tasks import materialize_git_task
+    from razorback_benchmarks.ade_bench.tasks import materialize_git_task
 
     source = (FIXTURES / "fixture_git_task_no_image").resolve()
     original_bytes = (source / "task.toml").read_bytes()

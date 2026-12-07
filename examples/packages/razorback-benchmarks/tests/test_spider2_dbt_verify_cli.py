@@ -5,13 +5,13 @@ from pathlib import Path
 
 import duckdb
 
-from razorback.benchmarks.spider2_dbt.harbor_view import (
+from razorback_benchmarks.spider2_dbt.harbor_view import (
     materialize_spider2_harbor_task_view,
 )
-from razorback.benchmarks.spider2_dbt.verify import emit_reward
+from razorback_benchmarks.spider2_dbt.verify import emit_reward
 
 _SOURCE = (
-    Path(__file__).parent.parent
+    Path(__file__).parent
     / "fixtures"
     / "spider2_dbt"
     / "harbor_task_minimal"

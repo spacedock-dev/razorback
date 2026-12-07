@@ -157,7 +157,7 @@ class AdeBenchTaskEntry(BaseModel):
     """Git-task entry retained for in-tree ade-bench helper APIs.
 
     Not on any active `BenchmarkBlock` union — accessed only via
-    `razorback.benchmarks.ade_bench.tasks.resolve_task_dirs` for local
+    `razorback_benchmarks.ade_bench.tasks` (opt-in plugin) for local
     fixture/dev work.
     """
     model_config = ConfigDict(extra="forbid")

@@ -13,7 +13,7 @@ from razorback.translate import spec_to_job_config
 
 # The same committed fixture the spider2-dbt translator unit tests use.
 FIXTURE_ROOT = (
-    Path(__file__).parent.parent
+    Path(__file__).parent
     / "fixtures" / "spider2_dbt" / "harbor_task_minimal"
 )
 

@@ -6,10 +6,10 @@ import stat
 from pathlib import Path
 from typing import Literal
 
-from razorback.benchmarks.spider2_dbt import duckdb_match as _duckdb_match_mod
-from razorback.benchmarks.spider2_dbt import eval_spec as _eval_spec_mod
-from razorback.benchmarks.spider2_dbt import verify as _verify_mod
-from razorback.benchmarks.spider2_dbt.preflight import (
+from razorback_benchmarks.spider2_dbt import duckdb_match as _duckdb_match_mod
+from razorback_benchmarks.spider2_dbt import eval_spec as _eval_spec_mod
+from razorback_benchmarks.spider2_dbt import verify as _verify_mod
+from razorback_benchmarks.spider2_dbt.preflight import (
     _read_dbt_source_tables,
     _read_duckdb_tables,
     preflight_script_text,

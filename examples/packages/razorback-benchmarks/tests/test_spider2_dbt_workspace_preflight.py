@@ -8,7 +8,7 @@ from pathlib import Path
 import duckdb
 import pytest
 
-from razorback.benchmarks.spider2_dbt.preflight import (
+from razorback_benchmarks.spider2_dbt.preflight import (
     Spider2WorkspacePreflightError,
     preflight_spider2_workspace,
     resolve_spider2_db_name,
@@ -274,7 +274,7 @@ def test_preflight_cli_exits_nonzero_and_emits_json_payload(tmp_path: Path) -> N
         [
             sys.executable,
             "-m",
-            "razorback.benchmarks.spider2_dbt.preflight",
+            "razorback_benchmarks.spider2_dbt.preflight",
             "--task-id",
             "spider2-fixture-001",
             "--workspace",
@@ -302,7 +302,7 @@ def test_preflight_cli_passes_on_present_readable_duckdb(tmp_path: Path) -> None
         [
             sys.executable,
             "-m",
-            "razorback.benchmarks.spider2_dbt.preflight",
+            "razorback_benchmarks.spider2_dbt.preflight",
             "--task-id",
             "spider2-fixture-001",
             "--workspace",

@@ -6,8 +6,8 @@ from pathlib import Path
 import duckdb
 import pytest
 
-from razorback.benchmarks.spider2_dbt.duckdb_match import compare_duckdb
-from razorback.benchmarks.spider2_dbt.eval_spec import EvalSpec, load_eval_spec
+from razorback_benchmarks.spider2_dbt.duckdb_match import compare_duckdb
+from razorback_benchmarks.spider2_dbt.eval_spec import EvalSpec, load_eval_spec
 
 
 # --------------------------------------------------------------------------

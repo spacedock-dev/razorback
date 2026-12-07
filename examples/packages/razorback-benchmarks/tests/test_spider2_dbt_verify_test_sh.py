@@ -7,12 +7,12 @@ from pathlib import Path
 
 import duckdb
 
-from razorback.benchmarks.spider2_dbt.harbor_view import (
+from razorback_benchmarks.spider2_dbt.harbor_view import (
     materialize_spider2_harbor_task_view,
 )
 
 _SOURCE = (
-    Path(__file__).resolve().parents[1]
+    Path(__file__).resolve().parent
     / "fixtures"
     / "spider2_dbt"
     / "harbor_task_minimal"

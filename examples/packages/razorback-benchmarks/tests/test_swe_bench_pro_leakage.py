@@ -9,17 +9,17 @@ import pytest
 
 from razorback.harbor_tasks.leakage import (
     DEFAULT_SOLUTION_DENY_GLOBS,
-    SWE_BENCH_PRO_DENY_GLOBS,
     LeakageError,
     assert_no_denied_paths,
     matches_denied_path,
 )
+from razorback_benchmarks.swe_bench_pro import SWE_BENCH_PRO_DENY_GLOBS
 from razorback.harbor_tasks.materialize import materialize_harbor_task_view
 from razorback.spec.schema import HarborBenchmarkBlock, NopAgentBlock, Spec
 from razorback.translate import spec_to_job_config
 
 FIXTURE_ROOT = (
-    Path(__file__).parent.parent
+    Path(__file__).parent
     / "fixtures" / "swe_bench_pro" / "harbor_task_minimal"
 )
 
@@ -239,7 +239,7 @@ def test_swe_branch_passes_curated_exclude_globs_leak(tmp_path, monkeypatch):
         captured["exclude_globs"] = kwargs.get("exclude_globs")
         return real(**kwargs)
 
-    monkeypatch.setattr("razorback.translate.materialize_harbor_task_view", spy)
+    monkeypatch.setattr("razorback_benchmarks.families.materialize_harbor_task_view", spy)
     monkeypatch.setattr(
         "razorback.translate._resolve_harbor_dataset_tasks", lambda **k: [source]
     )
@@ -253,8 +253,8 @@ def test_swe_branch_passes_curated_exclude_globs_leak(tmp_path, monkeypatch):
 def test_swe_branch_wiring_grep_leak():
     # AC-3 (static): the swe branch source literally passes the curated set.
     src = (
-        Path(__file__).parent.parent.parent
-        / "src" / "razorback" / "translate.py"
+        Path(__file__).parent.parent
+        / "src" / "razorback_benchmarks" / "families.py"
     ).read_text()
     assert "exclude_globs=SWE_BENCH_PRO_DENY_GLOBS" in src
 
@@ -277,7 +277,7 @@ def test_swe_answer_leak_guard_raises_on_nested_answers_leak(tmp_path):
     # a legit nested repo file alongside, to prove the guard is precise
     (view / "repo" / "answer_engine.py").write_text("x = 1\n")
 
-    from razorback.harbor_tasks.leakage import assert_no_swe_answer_leak
+    from razorback_benchmarks.swe_bench_pro import assert_no_swe_answer_leak
 
     with pytest.raises(LeakageError):
         assert_no_swe_answer_leak(view)
@@ -306,7 +306,7 @@ def test_swe_answer_leak_guard_allows_legit_nested_repo_files_leak(tmp_path):
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text("legit\n")
 
-    from razorback.harbor_tasks.leakage import assert_no_swe_answer_leak
+    from razorback_benchmarks.swe_bench_pro import assert_no_swe_answer_leak
 
     assert_no_swe_answer_leak(view)  # must not raise
 
@@ -315,7 +315,7 @@ def test_swe_answer_leak_guard_happy_path_after_root_strip_leak(tmp_path):
     # HAPPY PATH: answers at the task root get stripped by the deny-globs at
     # copy time, so nothing answer-shaped survives → the guard passes. Drive the
     # real materializer (root-sibling layout, the assumed shape) then guard.
-    from razorback.harbor_tasks.leakage import assert_no_swe_answer_leak
+    from razorback_benchmarks.swe_bench_pro import assert_no_swe_answer_leak
 
     source = FIXTURE_ROOT / "swe-bench-pro-fixture-001"
     view = materialize_harbor_task_view(
@@ -364,7 +364,7 @@ def test_swe_answer_leak_guard_raises_on_nested_plain_patch_leak(tmp_path):
     # `patch.diff` but the deep guard's basename set omitted them, so nested
     # `repo/patch`, `repo/patch.diff`, `meta/patch.diff` leaked. A backstop
     # weaker than the front-line strip is the bug. Guard must RAISE on them.
-    from razorback.harbor_tasks.leakage import (
+    from razorback_benchmarks.swe_bench_pro import (
         assert_no_swe_answer_leak,
         is_swe_answer_artifact,
     )
@@ -385,7 +385,7 @@ def test_swe_answer_leak_guard_patch_basename_no_false_positive_leak():
     # FIX 1 guard: exact-basename match means repo files whose name merely
     # CONTAINS "patch" must NOT trip (`lib/patch.py`, `src/patches/apply.py`,
     # `mypatch.diff`, `patch_utils.py`).
-    from razorback.harbor_tasks.leakage import is_swe_answer_artifact
+    from razorback_benchmarks.swe_bench_pro import is_swe_answer_artifact
 
     for rel in [
         "lib/patch.py",
@@ -400,7 +400,7 @@ def test_swe_answer_leak_guard_patch_basename_no_false_positive_leak():
 def test_swe_answer_leak_guard_raises_on_uppercase_gold_dir_leak(tmp_path):
     # FIX 2 (LOAD-BEARING): the `gold/` parent-dir rule was case-SENSITIVE, so
     # a file under `Gold/` or `GOLD/` leaked. Guard must RAISE on them.
-    from razorback.harbor_tasks.leakage import (
+    from razorback_benchmarks.swe_bench_pro import (
         assert_no_swe_answer_leak,
         is_swe_answer_artifact,
     )

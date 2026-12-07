@@ -15,7 +15,7 @@ from razorback.translate import spec_to_job_config
 
 
 FIXTURE_ADE_TASKS = (
-    Path(__file__).parent.parent / "fixtures" / "ade_bench" / "tasks"
+    Path(__file__).resolve().parents[2] / "examples" / "packages" / "razorback-benchmarks" / "tests" / "fixtures" / "ade_bench" / "tasks"  # local task tree used as a generic sample
 )
 
 

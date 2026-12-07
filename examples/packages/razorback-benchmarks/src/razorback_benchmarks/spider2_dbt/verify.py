@@ -8,8 +8,8 @@ import sys
 from pathlib import Path
 
 try:
-    from razorback.benchmarks.spider2_dbt.duckdb_match import compare_duckdb
-    from razorback.benchmarks.spider2_dbt.eval_spec import load_eval_spec
+    from razorback_benchmarks.spider2_dbt.duckdb_match import compare_duckdb
+    from razorback_benchmarks.spider2_dbt.eval_spec import load_eval_spec
 except ModuleNotFoundError:  # running flat from /tests in the verifier container
     from duckdb_match import compare_duckdb  # type: ignore[no-redef]
     from eval_spec import load_eval_spec  # type: ignore[no-redef]

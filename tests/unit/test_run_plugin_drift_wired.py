@@ -16,7 +16,7 @@ from razorback.provenance.errors import AliasDriftError
 FROZEN_PLUGINS = [
     {
         "group": "harbor.benchmarks",
-        "name": "ade-bench",
+        "name": "contract-plugin",
         "distribution": "razorback",
         "version": "0.1.0",
     }
@@ -27,7 +27,7 @@ RESOLVED_DRIFT = {
     "plugins": [
         {
             "group": "harbor.benchmarks",
-            "name": "ade-bench",
+            "name": "contract-plugin",
             "distribution": "razorback",
             "version": "0.2.0",
         }
@@ -43,8 +43,8 @@ agent:
   model: claude-opus-4-5
 benchmark:
   kind: harbor
-  dataset: ade-bench/ade@1.0
-  plugin: ade-bench
+  dataset: contract-plugin/ade@1.0
+  plugin: contract-plugin
   plugin_args:
     batch_mode: per-task
   tasks: [bookreview]
@@ -86,7 +86,7 @@ def test_run_refuses_on_plugin_drift_default(tmp_path: Path) -> None:
             app, ["run", str(frozen_path), "--runs-dir", str(tmp_path / "_runs")]
         )
     assert result.exit_code == 11, result.output
-    assert "ade-bench" in result.output
+    assert "contract-plugin" in result.output
 
 
 def test_run_with_allow_plugin_drift_records_in_provenance(tmp_path: Path) -> None:

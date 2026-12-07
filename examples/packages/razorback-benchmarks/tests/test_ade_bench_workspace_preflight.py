@@ -8,7 +8,7 @@ from pathlib import Path
 import duckdb
 import pytest
 
-from razorback.benchmarks.ade_bench.preflight import (
+from razorback_benchmarks.ade_bench.preflight import (
     AdeWorkspacePreflightError,
     contract_for_task_id,
     preflight_ade_workspace,
@@ -135,7 +135,7 @@ def test_preflight_cli_exits_nonzero_and_emits_json_payload(tmp_path: Path) -> N
         [
             sys.executable,
             "-m",
-            "razorback.benchmarks.ade_bench.preflight",
+            "razorback_benchmarks.ade_bench.preflight",
             "--task-id",
             "f1001",
             "--workspace",

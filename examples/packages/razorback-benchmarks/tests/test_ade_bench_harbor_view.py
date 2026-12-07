@@ -3,10 +3,10 @@ import os
 import tomllib
 from pathlib import Path
 
-from razorback.benchmarks.ade_bench.harbor_view import materialize_ade_harbor_task_view
+from razorback_benchmarks.ade_bench.harbor_view import materialize_ade_harbor_task_view
 
 
-FIXTURE_TASKS = Path(__file__).parent.parent / "fixtures" / "ade_bench" / "tasks"
+FIXTURE_TASKS = Path(__file__).parent / "fixtures" / "ade_bench" / "tasks"
 
 
 def test_ade_harbor_view_uses_generic_manifest_shape(tmp_path):

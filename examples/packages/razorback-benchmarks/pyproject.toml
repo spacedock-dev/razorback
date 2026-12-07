@@ -1,0 +1,27 @@
+[project]
+name = "razorback-benchmarks"
+version = "0.1.0"
+description = "Opt-in benchmark plugins for razorback: ADE-Bench, Spider2-DBT (typed plugin args) and the spider2-dbt / swe-bench-pro Harbor view families"
+requires-python = ">=3.12"
+dependencies = ["harbor==0.28.0", "pydantic>=2.11.7"]
+
+[project.entry-points."razorback.plugin_args"]
+ade-bench = "razorback_benchmarks.ade_bench.plugin_args:AdeBenchPluginArgs"
+spider2 = "razorback_benchmarks.spider2_dbt.plugin_args:Spider2PluginArgs"
+
+[project.entry-points."razorback.harbor_families"]
+spider2-dbt = "razorback_benchmarks.families:Spider2DbtFamily"
+swe-bench-pro = "razorback_benchmarks.families:SweBenchProFamily"
+
+[dependency-groups]
+dev = ["pytest>=8.0", "pytest-timeout>=2.3", "razorback", "click==8.1.8", "typer==0.23.1"]
+
+[tool.uv.sources]
+razorback = { path = "../../..", editable = true }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[build-system]
+requires = ["uv_build>=0.10.7,<0.11.0"]
+build-backend = "uv_build"

@@ -10,9 +10,11 @@ from harbor.models.task.config import TaskConfig as HarborTaskConfig
 from razorback.spec.schema import HarborBenchmarkBlock, NopAgentBlock, Spec
 from razorback.translate import (
     SpecError,
-    _is_swe_bench_pro_dataset,
     spec_to_job_config,
 )
+from razorback_benchmarks.families import SweBenchProFamily as _Fam
+
+_is_swe_bench_pro_dataset = _Fam().is_family
 
 
 def test_detects_swe_bench_pro_fully_qualified():
@@ -35,7 +37,7 @@ def test_rejects_unparseable_bare_form():
 
 
 FIXTURE_ROOT = (
-    Path(__file__).parent.parent
+    Path(__file__).parent
     / "fixtures" / "swe_bench_pro" / "harbor_task_minimal"
 )
 

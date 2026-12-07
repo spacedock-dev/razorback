@@ -2,7 +2,8 @@
 # ABOUTME: Family detect, filter-then-materialize, leakage-clean views, benchmark env (AC-1/AC-2).
 import shutil
 
-from razorback.translate import _is_spider2_dbt_dataset
+from razorback_benchmarks.families import Spider2DbtFamily as _F
+_is_spider2_dbt_dataset = _F().is_family
 
 
 def test_detects_spider2_dbt_fully_qualified():
@@ -31,7 +32,7 @@ from razorback.spec.schema import HarborBenchmarkBlock, NopAgentBlock, Spec
 from razorback.translate import SpecError, spec_to_job_config
 
 FIXTURE_ROOT = (
-    Path(__file__).parent.parent
+    Path(__file__).parent
     / "fixtures" / "spider2_dbt" / "harbor_task_minimal"
 )
 

@@ -16,13 +16,7 @@ from harbor.models.trial.config import (
 )
 
 from razorback.agents.auth import resolve_claude_auth, resolve_codex_auth
-from razorback.benchmarks.spider2_dbt.harbor_view import (
-    materialize_spider2_harbor_task_view,
-)
-from razorback.harbor_tasks.leakage import (
-    SWE_BENCH_PRO_DENY_GLOBS,
-    assert_no_swe_answer_leak,
-)
+from razorback.harbor_tasks.families import resolve_family
 from razorback.harbor_tasks.materialize import materialize_harbor_task_view
 from razorback.agents.proxy import PROXY_BLOCK_ENV
 from razorback.errors import SpecError
@@ -51,49 +45,6 @@ RAZORBACK_CODEX_IMPORT_PATH = (
     "razorback.agents._runtime.codex:RazorbackCodex"
 )
 SPACEDOCK_SOLVER_CONTAINER_FREEZE_ROOT = "/razorback-freeze"
-
-SPIDER2_DBT_SHORT_NAME = "spider2-dbt"
-
-
-def _is_spider2_dbt_dataset(dataset_ref: str) -> bool:
-    """True when a `kind: harbor` dataset ref names the spider2-dbt family.
-
-    Mirrors the ade-bench dataset-ref flow: the dataset ref is the family
-    signal. The fully-qualified `<org>/spider2-dbt@<ref>` form resolves to
-    short_name == "spider2-dbt"; the bare `spider2-dbt@1.0` form is the
-    `harbor download` CLI concept (not a valid spec dataset) and raises on
-    parse, so the helper swallows the error and returns False.
-    """
-    from harbor.models.package.reference import PackageReference
-
-    try:
-        parsed = PackageReference.parse(dataset_ref)
-    except Exception:
-        return False
-    return parsed.short_name == SPIDER2_DBT_SHORT_NAME
-
-
-SWE_BENCH_PRO_SHORT_NAME = "swe-bench-pro"
-
-
-def _is_swe_bench_pro_dataset(dataset_ref: str) -> bool:
-    """True when a `kind: harbor` dataset ref names the swe-bench-pro family.
-
-    Mirrors the spider2-dbt / ade-bench dataset-ref flow: the dataset ref is
-    the family signal. The fully-qualified `<org>/swe-bench-pro@<ref>` form
-    (e.g. `scale-ai/swe-bench-pro@latest`) resolves to
-    short_name == "swe-bench-pro"; the bare `swe-bench-pro@<ref>` form is the
-    `harbor download` CLI concept (not a valid spec dataset) and raises on
-    parse, so the helper swallows the error and returns False.
-    """
-    from harbor.models.package.reference import PackageReference
-
-    try:
-        parsed = PackageReference.parse(dataset_ref)
-    except Exception:
-        return False
-    return parsed.short_name == SWE_BENCH_PRO_SHORT_NAME
-
 
 def _apply_task_selectors(
     paths: list[Path], *, exclude_tasks: list[str] | None, n_tasks: int | None
@@ -402,15 +353,11 @@ def _build_harbor(
         # a family dataset with `tasks_root is None` is mis-wired regardless of
         # resolution, so fail fast BEFORE the (network) resolve, mirroring the
         # plugin branch's guard.
-        is_spider2_dbt = _is_spider2_dbt_dataset(block.dataset)
-        is_swe_bench_pro = _is_swe_bench_pro_dataset(block.dataset)
-        is_view_family = is_spider2_dbt or is_swe_bench_pro
-        if is_view_family and tasks_root is None:
-            family = "spider2-dbt" if is_spider2_dbt else "swe-bench-pro"
-            raise SpecError(
-                f"`kind: harbor` {family} dataset requires tasks_root "
-                "(the run orchestrator passes it)."
-            )
+        # Benchmark "view families" are opt-in plugins (entry point group razorback.harbor_families); a known family
+        # whose plugin is missing fails closed here, before any network resolve.
+        family = resolve_family(block.dataset)
+        if family is not None and tasks_root is None:
+            raise SpecError(f"`kind: harbor` {family.name} dataset requires tasks_root (the run orchestrator passes it).")
         home_dir = Path(home) if home is not None else Path.home()
         cache_root = home_dir / ".cache" / "razorback" / "harbor" / "datasets"
         source_paths = _resolve_harbor_dataset_tasks(
@@ -418,78 +365,14 @@ def _build_harbor(
             tasks=block.tasks,
             cache_root=cache_root,
         )
-        if is_view_family:
-            # Filter on SOURCE slugs BEFORE materialization so selectors bind
-            # to Harbor task names, not the `<benchmark>-<slug>` view names.
-            selected_sources = _apply_task_selectors(
-                source_paths,
-                exclude_tasks=block.exclude_tasks,
-                n_tasks=block.n_tasks,
-            )
-            view_root = Path(tasks_root)
-            # Map the spec-level materialize mode onto the view-materializer's
-            # vocabulary: `bind` -> symlink the (large) task trees in place,
-            # `copy` -> eagerly duplicate. Mirrors how ade-bench/spider2 thread
-            # the mode (cli/run.py:313, translate.py:376-378).
-            view_mode: Literal["copy", "link"] = (
-                "link" if materialize_mode == "bind" else "copy"
-            )
-            if is_spider2_dbt:
-                task_paths = [
-                    materialize_spider2_harbor_task_view(
-                        source_task_dir=src,
-                        view_root=view_root,
-                        task_slug=src.name,
-                        view_mode=view_mode,
-                    )
-                    for src in selected_sources
-                ]
-            else:
-                # swe-bench-pro uses the GENERIC materializer directly — no
-                # benchmark-specific view transform (design doc Architecture
-                # decision). The BRANCH passes environment_env (merged into the
-                # view's task.toml) AND the STANDALONE curated deny set
-                # SWE_BENCH_PRO_DENY_GLOBS (task-root gold patch / test patch /
-                # FAIL_TO_PASS answer artifacts; root-anchored so it never
-                # strips the repo checkout the agent edits — E2).
-                #
-                # The root-anchored deny-globs are best-effort copy-time
-                # stripping for the ASSUMED task-root sibling layout. After each
-                # view materializes we DEEP-scan it with assert_no_swe_answer_leak
-                # as the FAIL-CLOSED backstop: if harbor nested the answers under
-                # a checkout/metadata dir (root globs miss them), this raises
-                # LeakageError instead of silently leaking answers to the agent.
-                task_paths = []
-                for src in selected_sources:
-                    view = materialize_harbor_task_view(
-                        source_task_dir=src,
-                        view_root=view_root,
-                        benchmark_kind="swe-bench-pro",
-                        benchmark_task_id=src.name,
-                        transform_name="swe-bench-pro-harbor-task-view",
-                        environment_env={
-                            "RAZORBACK_BENCHMARK_KIND": "swe-bench-pro",
-                            "RAZORBACK_BENCHMARK_TASK_ID": src.name,
-                        },
-                        exclude_globs=SWE_BENCH_PRO_DENY_GLOBS,
-                        view_mode=view_mode,
-                    )
-                    assert_no_swe_answer_leak(view)
-                    task_paths.append(view)
+        if family is not None:
+            # Filter on SOURCE slugs BEFORE materialization so selectors bind to Harbor task names,
+            # not the `<benchmark>-<slug>` view names; the family plugin materializes the views.
+            selected_sources = _apply_task_selectors(source_paths, exclude_tasks=block.exclude_tasks, n_tasks=block.n_tasks)
+            view_mode: Literal["copy", "link"] = "link" if materialize_mode == "bind" else "copy"
+            task_paths = family.materialize(selected_sources, Path(tasks_root), view_mode)
             trial_name_map = {}
-
-            cfg = JobConfig(
-                job_name=job_name,
-                jobs_dir=jobs_dir,
-                n_concurrent_trials=spec.concurrency.trials,
-                n_samples=spec.trials,
-                agents=[agent_cfg],
-                tasks=[TaskConfig(path=p) for p in task_paths],
-                verifier=VerifierConfig(disable=False),
-                retry=RetryConfig(max_retries=0),
-                environment=_environment_config(agent_cfg, run_dir),
-            )
-            return cfg, trial_name_map
+            return _job_config(spec, agent_cfg, run_dir, job_name, jobs_dir, task_paths, trial_name_map)
 
         task_paths = source_paths
         trial_name_map = {}
@@ -501,6 +384,10 @@ def _build_harbor(
     if block.n_tasks is not None:
         task_paths = task_paths[: block.n_tasks]
 
+    return _job_config(spec, agent_cfg, run_dir, job_name, jobs_dir, task_paths, trial_name_map)
+
+
+def _job_config(spec, agent_cfg, run_dir, job_name, jobs_dir, task_paths, trial_name_map):
     cfg = JobConfig(
         job_name=job_name,
         jobs_dir=jobs_dir,

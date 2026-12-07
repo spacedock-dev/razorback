@@ -5,7 +5,7 @@ import shlex
 from pathlib import Path
 from typing import Literal
 
-from razorback.benchmarks.ade_bench.preflight import (
+from razorback_benchmarks.ade_bench.preflight import (
     contract_for_task_id,
     preflight_script_text,
 )

@@ -18,13 +18,13 @@ def test_harbor_block_accepts_plugin_ade_bench_with_typed_args():
     block = HarborBenchmarkBlock(
         kind="harbor",
         dataset="dab@1.0",
-        plugin="ade-bench",
+        plugin="contract-plugin",
         plugin_args={
             "batch_mode": "per-task",
             "db_type": "duckdb",
         },
     )
-    assert block.plugin == "ade-bench"
+    assert block.plugin == "contract-plugin"
     assert block.plugin_args["batch_mode"] == "per-task"
 
 
@@ -34,7 +34,7 @@ def test_harbor_block_rejects_bad_batch_mode_via_plugin_model():
         HarborBenchmarkBlock(
             kind="harbor",
             dataset="dab@1.0",
-            plugin="ade-bench",
+            plugin="contract-plugin",
             plugin_args={"batch_mode": "ad-hoc"},
         )
     msg = str(exc.value)
@@ -46,7 +46,7 @@ def test_harbor_block_rejects_bad_db_type_via_plugin_model():
         HarborBenchmarkBlock(
             kind="harbor",
             dataset="dab@1.0",
-            plugin="ade-bench",
+            plugin="contract-plugin",
             plugin_args={"db_type": "duckdbb"},
         )
     msg = str(exc.value)
@@ -91,7 +91,7 @@ def test_dab_plugin_uses_short_dataset_ref():
     block = HarborBenchmarkBlock(
         kind="harbor",
         dataset="dab@1.0",
-        plugin="ade-bench",
+        plugin="contract-plugin",
         plugin_args={"batch_mode": "per-task"},
     )
     assert block.dataset == "dab@1.0"

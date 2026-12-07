@@ -10,11 +10,11 @@ import pytest
 from razorback.errors import SpecError
 
 
-FAKE_DATASET = Path(__file__).parent.parent / "fixtures" / "ade_bench" / "fake_dataset"
+FAKE_DATASET = Path(__file__).parent / "fixtures" / "ade_bench" / "fake_dataset"
 
 
 def test_parse_dataset_ref_basic():
-    from razorback.benchmarks.ade_bench.dataset_ref import parse_dataset_ref
+    from razorback_benchmarks.ade_bench.dataset_ref import parse_dataset_ref
 
     assert parse_dataset_ref("dbt-labs/ade-bench@latest") == (
         "dbt-labs",
@@ -29,7 +29,7 @@ def test_parse_dataset_ref_basic():
 
 
 def test_parse_dataset_ref_rejects_bare_name_with_canonical_example():
-    from razorback.benchmarks.ade_bench.dataset_ref import parse_dataset_ref
+    from razorback_benchmarks.ade_bench.dataset_ref import parse_dataset_ref
 
     with pytest.raises(SpecError) as exc:
         parse_dataset_ref("ade-bench@1.0")
@@ -39,7 +39,7 @@ def test_parse_dataset_ref_rejects_bare_name_with_canonical_example():
 
 
 def test_parse_dataset_ref_rejects_missing_ref():
-    from razorback.benchmarks.ade_bench.dataset_ref import parse_dataset_ref
+    from razorback_benchmarks.ade_bench.dataset_ref import parse_dataset_ref
 
     with pytest.raises(SpecError) as exc:
         parse_dataset_ref("dbt-labs/ade-bench")
@@ -49,7 +49,7 @@ def test_parse_dataset_ref_rejects_missing_ref():
 
 
 def test_parse_dataset_ref_rejects_missing_name():
-    from razorback.benchmarks.ade_bench.dataset_ref import parse_dataset_ref
+    from razorback_benchmarks.ade_bench.dataset_ref import parse_dataset_ref
 
     with pytest.raises(SpecError) as exc:
         parse_dataset_ref("@1.0")
@@ -110,8 +110,8 @@ def _fake_dataset_metadata():
 
 def _install_dataset_client_stub(monkeypatch, *, items=None, metadata=None, raises=None):
     """Patch PackageDatasetClient.download_dataset (and get_dataset_metadata) on the module
-    razorback.benchmarks.ade_bench.dataset_ref imports it from."""
-    from razorback.benchmarks.ade_bench import dataset_ref as dr
+    razorback_benchmarks.ade_bench.dataset_ref imports it from."""
+    from razorback_benchmarks.ade_bench import dataset_ref as dr
 
     captured = {"calls": []}
 
@@ -134,7 +134,7 @@ def _install_dataset_client_stub(monkeypatch, *, items=None, metadata=None, rais
 
 
 def test_resolve_dataset_tasks_invokes_package_dataset_client(tmp_path, monkeypatch):
-    from razorback.benchmarks.ade_bench.dataset_ref import resolve_dataset_tasks
+    from razorback_benchmarks.ade_bench.dataset_ref import resolve_dataset_tasks
 
     captured = _install_dataset_client_stub(monkeypatch)
 
@@ -160,7 +160,7 @@ def test_resolve_dataset_tasks_invokes_package_dataset_client(tmp_path, monkeypa
 
 
 def test_resolve_dataset_tasks_records_dataset_content_hash(tmp_path, monkeypatch):
-    from razorback.benchmarks.ade_bench.dataset_ref import resolve_dataset_tasks
+    from razorback_benchmarks.ade_bench.dataset_ref import resolve_dataset_tasks
 
     _install_dataset_client_stub(monkeypatch)
     resolved = resolve_dataset_tasks(
@@ -174,7 +174,7 @@ def test_resolve_dataset_tasks_records_dataset_content_hash(tmp_path, monkeypatc
 
 
 def test_resolve_dataset_tasks_subset_by_stripped_suffix(tmp_path, monkeypatch):
-    from razorback.benchmarks.ade_bench.dataset_ref import resolve_dataset_tasks
+    from razorback_benchmarks.ade_bench.dataset_ref import resolve_dataset_tasks
 
     _install_dataset_client_stub(monkeypatch)
 
@@ -190,7 +190,7 @@ def test_resolve_dataset_tasks_subset_by_stripped_suffix(tmp_path, monkeypatch):
 
 
 def test_resolve_dataset_tasks_missing_subset_lists_available(tmp_path, monkeypatch):
-    from razorback.benchmarks.ade_bench.dataset_ref import resolve_dataset_tasks
+    from razorback_benchmarks.ade_bench.dataset_ref import resolve_dataset_tasks
 
     _install_dataset_client_stub(monkeypatch)
 
@@ -208,7 +208,7 @@ def test_resolve_dataset_tasks_missing_subset_lists_available(tmp_path, monkeypa
 
 
 def test_resolve_dataset_tasks_client_failure_wraps(tmp_path, monkeypatch):
-    from razorback.benchmarks.ade_bench.dataset_ref import resolve_dataset_tasks
+    from razorback_benchmarks.ade_bench.dataset_ref import resolve_dataset_tasks
 
     _install_dataset_client_stub(monkeypatch, raises=RuntimeError("registry 503"))
 
