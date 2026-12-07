@@ -12,11 +12,14 @@ Studfleet-specific operations code and the watchdog are no longer part of RK.
 ## Deleted (dead machinery; not transplanted)
 | Item | Why |
 |---|---|
-| `src/razorback/_legacy/` (v1 holding tank: legacy CLI spec/validate, observers/channel drainer, runtime reconcile, DAB prepare/reset/verify/aggregate, compat harbor_0_6_6, manifest, legacy run) + `tests/_legacy/` | dead ticket/dispatcher/watcher machinery; 38 files |
+| `src/razorback/_legacy/` (v1 holding tank: legacy CLI spec/validate, observers/channel drainer, runtime reconcile, DAB prepare/reset/verify/aggregate, compat harbor_0_6_6, manifest, legacy run; 21 files) + `tests/_legacy/` (8 files) | dead ticket/dispatcher/watcher machinery; 29 files |
 | `src/razorback/spec/matrix_host.py` (`book_trial`, `RK_HOST_BOOKING_DIR`, host booking markers) + `test_spike_host_floor_bytes.py`, `test_spike_host_policy_governs.py`, `tests/unit/matrix/test_host_admission.py` | host booking; admission is now the study ledger only (`matrix_run.py`, `Host(slots=policy.slots, …)`) |
 | `--host-policy` option and requirement (`cli/run.py`, `spec/matrix.py execute`, `spec/matrix_harbor_check.py`) | booking input |
 | `src/razorback/audit/dispatch_manifests.py` + `tests/unit/audit/test_rk_audit_cli.py` | dispatcher manifests; `rk audit` keeps its taint/codex/claude-code scans |
-| 21 tests under `collect_ignore_glob` in `tests/conftest.py` (v1 surfaces already classified DROP) | dead with `_legacy` |
+| 19 tests under `collect_ignore_glob` in `tests/conftest.py` (v1 surfaces already classified DROP; two glob entries matched no file) | dead with `_legacy` |
+| `src/razorback/audit/cli.py` (-7 lines: dispatch-manifest import, trial-root discovery loop and scan call) | dispatcher manifests removed from `rk audit` |
+| `tests/unit/matrix/conftest.py` (autouse host disk fixture) and `tests/unit/matrix/test_execution.py` (`--host-policy` argument) | host booking removed |
+| `src/razorback/spec/matrix_run.py` (`book_trial` import, `host_policy` parameter and requirement, marker unlink; admission = `ledger.admit(..., Host(slots=policy.slots, occupied=0, ...))`) | host booking removed |
 | `src/razorback/cli/status.py` registration in `cli/__init__.py` | moved |
 
 ## Moved out of shipped core (DAB reference plugin; opt-in example)
@@ -49,3 +52,16 @@ Other benchmark-specific shipped entries checked against the generic-only scope:
 
 ## Not in this candidate
 - Watchdog candidate 2 (`fix2/watchdog-window`, worktree `~/rk-fix1`): not a runner landing; its subject moved to Studfleet.
+
+## Fresh independent validation (798720db, detached worktree, nothing modified)
+Suite 850 passed / 12 skipped / exit 0; static checks pass; isolated core (`--no-dev`) runs `rk --help`, `rk freeze --help`, parses the generic spec and refuses the DAB spec without the plugin; opt-in DAB example 253 passed / 4 skipped; destination `tools/rk-ops` 11 passed. Findings were documentation-only (counts, four unnamed files, one stale path in a shipped template README) and are corrected in the next commit.
+
+## Generic freeze/run check (no model)
+Executed 2026-12-07 in the candidate worktree with the plugin absent:
+
+```
+uv run --frozen --no-dev rk freeze examples/specs/nop.yaml --allow-missing   # nop agent has no model/image/cli to pin
+uv run --frozen --no-dev rk run examples/specs/nop.frozen.yaml --runs-dir /tmp/rk-generic-run
+```
+
+Result: run `m1-nop/7454eae9524204d2` with one Harbor trial `hello-world__wM6zTMB`, agent `nop`, reward 1, no exception, no model call. (Frozen outputs were removed afterwards so the tree stays clean.)

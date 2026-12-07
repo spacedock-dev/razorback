@@ -122,7 +122,7 @@ from it, the agent returns `"UNABLE TO DETERMINE"`.**
 ### Canonical leak-guard prose
 
 Copy the `## Rules` block from
-`packages/razorback-plugin-dab/src/razorback_plugin_dab/generate/workspace_readme.py`
+`examples/packages/razorback-plugin-dab/src/razorback_plugin_dab/generate/workspace_readme.py`
 (lines 23-29 / 56-62 / 99-105 — direct-minimal / direct-structured /
 spacedock variants) as the canonical leak-guard prose for the
 solver-workflow README. The DAB plugin's renderer is the source of
