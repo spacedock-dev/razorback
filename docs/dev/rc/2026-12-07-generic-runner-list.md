@@ -37,7 +37,19 @@ Isolated core proof (no dev group, plugin absent): `uv run --frozen --no-dev rk 
 
 Integration tests still naming the DAB smoke spec (`tests/integration/test_rk_run_deterministic_smoke.py`, `test_budget_gate_two_invocations.py`, `test_spacedock_solver_deterministic_smoke.py`) are live integration tests, not part of the unit suite; they require the plugin installed and are noted for the DAB owner.
 
-Other benchmark-specific shipped entries checked against the generic-only scope: `benchmarks/ade_bench` and `benchmarks/spider2_dbt` with entry points `ade-bench` and `spider2` are shipped in core and are imported by `translate.py`, `spec/schema.py` and `spec/freeze.py`; the DAB agent `agents/spacedock_solver.py` (spec kind `spacedock_solver`) and the DAB branches of `translate.py`, `spec/schema.py` (`harbor_dab`), `runs/aggregate.py` (goal1) and the research/benchmark spec generators are still shipped core code. Moving or retiring them is runner work and is NOT done in this candidate; flagged for CL.
+## Moved out of shipped core in this candidate (isolated branch `rc/generic-runner-alt-benchmarks`)
+| Item | Destination | Proof |
+|---|---|---|
+| `benchmarks/ade_bench`, `benchmarks/spider2_dbt` (typed plugin args, views, preflight, verify), `harbor_tasks/leakage.py`'s SWE-bench-Pro part, the spider2-dbt and swe-bench-pro view-materialization branches of `translate.py` | `examples/packages/razorback-benchmarks` (`razorback_benchmarks`): entry points `razorback.plugin_args` (`ade-bench`, `spider2`) and `razorback.harbor_families` (`spider2-dbt`, `swe-bench-pro`) | opt-in run: `uv run --project examples/packages/razorback-benchmarks pytest -c examples/packages/razorback-benchmarks/pyproject.toml examples/packages/razorback-benchmarks/tests` -> 156 passed, 1 skipped |
+| 18 tests + 3 fixture trees for those families | the example's `tests/` | as above |
+| Core entry points `ade-bench`/`spider2` removed from `pyproject.toml` | - | `uv lock` regenerated |
+
+Generic seam added to core: `src/razorback/harbor_tasks/families.py` resolves a dataset's view family through the `razorback.harbor_families` entry-point group and fails closed (`SpecError`) when a dataset names a known plugin family (`spider2-dbt`, `swe-bench-pro`, `ade-bench`) whose plugin is not installed. The generic `LeakageError`, `matches_denied_path`, `assert_no_denied_paths` and the generic materializer stay in core. Core plugin-contract tests now use a test-only `contract-plugin` registered in `tests/unit/conftest.py` (no shipped plugin needed).
+
+## Still shipped in core (NOT moved; CL decision pending)
+- The DAB solver agent `agents/spacedock_solver.py` (spec kind `spacedock_solver`) and its glue: `SpacedockSolverAgentBlock` in `spec/schema.py`, the solver branch of `translate.py` (`_build_agent_config`), `spec/freeze.py` (`_freeze_spacedock_solver`), `spec/agent_kwargs.py`, `agents/registry.py`, `agents/seal.py`, `provenance/freeze_cmd.py` (sealed-field stamping), `cli/run_explain.py`, and the DAB-aware staging in the live runtime adapters `agents/_runtime/{codex,claude}.py` (`spacedock_plugin_dirs`). These adapters are the live author runtime for W8-W10; splitting the solver out of them is a behavior-preserving refactor of live code and was not attempted under time pressure.
+- `runs/aggregate.py` goal1 stratified aggregation and the research/benchmark spec generators in `cli/research.py` (DAB-origin, used as generic stratified tools).
+Plan for each: an opt-in `razorback.agent_kinds` entry-point seam mirroring the families seam (schema union gains an open external-agent block; freeze/translate/explain call the registered kind's hooks; the runtime adapters lose their spacedock staging into the solver plugin), with the 18 solver tests moving to the DAB example. Not done in this candidate.
 
 ## Kept (generic runner)
 - Matrix, pins and Harbor job configs: `spec/*` (matrix, admission, receipts, run, harbor_check, schema, freeze, parse, agent_kwargs, plugin_args), `provenance/*`, `registry/store.py`, `translate.py`, `run_ordering.py`, `harbor_tasks/*`, `task_variant/*`, `environments/docker.py`, `cli/{run,runs,registry,score,run_explain,baseline,constraints,research,task_variant}.py`, `runs/*`, `budget.py`, `diff/*`, `constraints/*`, `score/*`.
@@ -53,7 +65,7 @@ Other benchmark-specific shipped entries checked against the generic-only scope:
 ## Not in this candidate
 - Watchdog candidate 2 (`fix2/watchdog-window`, worktree `~/rk-fix1`): not a runner landing; its subject moved to Studfleet.
 
-## Fresh independent validation (798720db, detached worktree, nothing modified)
+## Fresh independent validation (798720db; superseded by the alt branch below)
 Suite 850 passed / 12 skipped / exit 0; static checks pass; isolated core (`--no-dev`) runs `rk --help`, `rk freeze --help`, parses the generic spec and refuses the DAB spec without the plugin; opt-in DAB example 253 passed / 4 skipped; destination `tools/rk-ops` 11 passed. Findings were documentation-only (counts, four unnamed files, one stale path in a shipped template README) and are corrected in the next commit.
 
 ## Generic freeze/run check (no model)
